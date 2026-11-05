@@ -3,9 +3,9 @@
 > **MSSV**: 22T1020794
 > **Học phần**: Lập trình ứng dụng cho các thiết bị di động
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
-> **Trạng thái hiện tại**: Kiến trúc Feature-First (core/ + features/ cho ShopEasy + Labs độc lập)
-> **Chạy trên**: Ungoogled Chromium / Chrome (web) — đã cấu hình tự động nhận diện
-> **Cập nhật lần cuối**: 2026-10-30
+> **Trạng thái hiện tại**: Đã hoàn thiện toàn bộ Chương 3; Chuẩn bị học tiếp sau 3 buổi nghỉ (học lại ngày 2026-11-06); Đã thiết lập hoàn chỉnh Android toolchain (SDK 36) & kế hoạch build APK tối ưu cho Google Pixel
+> **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (kiểm tra giữa kỳ / cuối kỳ qua APK arm64-v8a)
+> **Cập nhật lần cuối**: 2026-11-05
 
 ---
 
@@ -209,6 +209,8 @@ AI Assistant ưu tiên vận dụng các bộ quy chuẩn kỹ năng (Skills) đ
 | **`mobile-design`** | `agentic-awesome-skills` (v20.0.0) | Thiết kế chuẩn **Mobile-First & Touch-First**: vùng chạm ngón tay (min 48px), hệ thống màu sắc, typography và điều hướng di động (tránh bê nguyên tư duy web/desktop lên mobile). |
 | **`ui-states`** | `agentic-awesome-skills` (v20.0.0) | Thiết kế đầy đủ các trạng thái giao diện thực tế: *Loading (Skeleton/Shimmer)*, *Empty (Giỏ hàng trống)*, *No Results (Không tìm thấy SP)*, *Error/Offline (Mất kết nối)*. |
 | **`git-pushing`** | `agentic-awesome-skills` (v20.0.0) | Tự động hóa quy trình Git (`stage` → `commit` theo chuẩn Conventional Commits → `push`) kèm script `smart_commit.sh`. |
+| **`animation-vocabulary`** | `agentic-awesome-skills` (v20.5.0) | Từ điển tra cứu ngược các thuật ngữ kỹ thuật chuyển động UI (Stagger, Hero transition, Spring physics, Orchestration). |
+| **`find-animation-opportunities`** | `agentic-awesome-skills` (v20.5.0) | Đánh giá & đề xuất 5-7 vị trí đắt giá nhất nên thêm animation trong app theo triết lý "You Don't Need Animations", loại bỏ motion rác. |
 | **Plugin `flutter`** | Official Google Plugin (20 skills) | Hỗ trợ phân tích tĩnh, sửa lỗi layout overflow, responsive layout, JSON serialization, `go_router`, unit/widget test. |
 | **Plugin `firebase`** | Official Google Plugin (10 skills) | Hỗ trợ tích hợp Firebase Auth, Cloud Firestore, và viết Security Rules ở Chương 10. |
 
@@ -414,27 +416,36 @@ Nội dung...
 | Dart SDK | ^3.13.2 (DevTools 2.60.0) |
 | OS phát triển | macOS |
 | IDE | VS Code (với Antigravity add-on) |
-| **Thiết bị chạy** | **Ungoogled Chromium / Chrome (web)** — không dùng Android emulator |
+| **Thiết bị chạy (Dev)** | **Ungoogled Chromium / Chrome (web)** — tối ưu tài nguyên phát triển |
+| **Thiết bị chạy (Demo/Thi)** | **Google Pixel (Android 64-bit arm64-v8a)** — kiểm tra giữa kỳ & đồ án cuối kỳ |
+| Android Toolchain | Android SDK 36.0.0, Build-Tools 36.0.0, OpenJDK 25, Gradle 9.3.1 |
 | State Management (dự kiến) | Provider / Riverpod (Chương 6) |
 | Routing (dự kiến) | GoRouter (Chương 7) |
 | HTTP Client (dự kiến) | Dio (Chương 8) |
 | Local DB (dự kiến) | SQLite (Chương 9) |
 | Backend (dự kiến) | Firebase (Chương 10) |
 
-### Lệnh chạy ứng dụng
+### Lệnh chạy và đóng gói ứng dụng
 
 ```bash
-# Chạy trên Chrome (MẶC ĐỊNH - ưu tiên dùng)
+# 1. Chạy trên Chrome/Chromium (MẶC ĐỊNH - phát triển hàng ngày)
 flutter run -d chrome
 
-# Chạy trên Edge (thay thế nếu Chrome gặp lỗi)
-flutter run -d edge
+# 2. Chạy live trực tiếp trên Google Pixel (USB Debugging, hỗ trợ Hot Reload 'r' / Hot Restart 'R')
+flutter run -d <pixel-device-id>
 
-# Liệt kê thiết bị khả dụng
+# 3. Build APK tối ưu nhất cho Google Pixel (Kiến trúc ARM 64-bit arm64-v8a, ~18-25MB)
+flutter build apk --split-per-abi --release
+
+# 4. Cài đặt file APK trực tiếp vào Google Pixel bằng 1 dòng lệnh qua ADB
+adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+
+# 5. Build Universal APK (Đa kiến trúc CPU, dùng nộp bài qua LMS/Google Classroom)
+flutter build apk --release
+
+# 6. Kiểm tra danh sách thiết bị kết nối
 flutter devices
-
-# Build web để kiểm tra production
-flutter build web
+adb devices
 ```
 
 > **⚠️ Lưu ý web platform**: Một số tính năng native (camera, QR scan ở Chương 11) sẽ cần
@@ -530,6 +541,24 @@ dev_dependencies:
 - Nâng cấp `SplashScreen` lên đúng chuỗi animation **3 giai đoạn có `Interval`** (Giai đoạn 1: Logo Fade + Scale; Giai đoạn 2: Tên app & Slogan Slide + Fade; Giai đoạn 3: Loading indicator Fade) theo đúng Bài 3 Nâng cao (Slide 70).
 - Tối ưu `HomeScreen` theo chuẩn `flutter-expert` (chuyển helper methods thành `const StatelessWidget`), `mobile-design` (dùng đúng bảng màu `AppColors.secondary` `#F97316` cho giá sản phẩm, `AppColors.success`/`error` cho trạng thái kho), và `ui-states` (thêm trạng thái Empty/Placeholder cho các tab dưới đáy).
 - Viết lại `test/widget_test.dart` để kiểm thử tự động `MenuPage` → `SplashScreen` → `HomeScreen`, đạt `flutter analyze` 0 lỗi và `flutter test` PASS 100%.
+
+### Session 8 - 2026-11-05 10:55
+
+**Bối cảnh**: 
+- Lớp học bị hoãn 3 buổi nên tiến độ hiện tại vẫn đang ở Chương 3, chuẩn bị học tiếp vào ngày mai (2026-11-06).
+- Trong khi đó, các lớp khác đã gần hoàn thành Chương 4 (tập trung phát triển ShopEasy) và chuẩn bị kiểm tra giữa kỳ vào tuần tới.
+- Giảng viên không chia sẻ slide Chương 4 ra ngoài, do đó yêu cầu chiến lược khi học Chương 4 là phải **chủ động chụp ảnh liên tục toàn bộ slide bài giảng trên lớp**.
+- Chuẩn bị kế hoạch build APK chạy trực tiếp trên điện thoại thật **Google Pixel** phục vụ thi giữa kỳ và bảo vệ đồ án hết môn.
+
+**Yêu cầu & Thực hiện**:
+1. Cấu hình hoàn tất **Android Toolchain** trên macOS: Cài đặt `Android SDK Platform 36.0.0` và `build-tools 36.0.0` cho Flutter 3.47.2, xác thực đạt tích xanh `[✓] Android toolchain` trong `flutter doctor`.
+2. Lập kế hoạch đóng gói APK tối ưu:
+   - Ưu tiên lệnh `flutter build apk --split-per-abi --release` cho chip Google Pixel (`arm64-v8a`) giúp giảm dung lượng từ ~55MB xuống ~18–25MB, tối ưu tốc độ và tần số quét 120Hz/90Hz.
+   - Sử dụng lệnh `adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` để cài đè trực tiếp mà không cần copy trung gian.
+   - Lệnh `flutter build apk --release` (Universal) dành riêng cho nộp file lên hệ thống LMS.
+3. Giữ vững cấu trúc Hub `MenuPage` như một "Super-App" tích hợp cả 4 bài thực hành rời rạc (Bài 1, Bài 2, Bài 2.1, Bảng màu TH 20) và Đồ án lớn ShopEasy để giảng viên dễ dàng chấm thi trực tiếp trên màn hình điện thoại mà không cần đổi file `main.dart`.
+4. Bổ sung 2 kỹ năng mới `animation-vocabulary` và `find-animation-opportunities` từ bản `sickn33/agentic-awesome-skills@v20.5.0` phục vụ tư duy chuyển động UI cho Chương 4 trở đi.
+5. Cập nhật và lưu lại toàn bộ kế hoạch vào `CLAUDE.md` và `agentmemory`.
 
 ---
 
