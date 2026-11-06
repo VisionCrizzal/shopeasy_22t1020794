@@ -3,6 +3,11 @@ import 'bai_tap_1/bai_tap_1_page.dart';
 import 'bai_tap_2/bai_tap_2_page.dart';
 import 'bai_tap_2_1/bai_tap_2_1_page.dart';
 import 'core/widgets/color_palette_page.dart';
+import 'features/auth/screens/forgot_password_screen.dart';
+import 'features/auth/screens/login_screen.dart';
+import 'features/auth/screens/register_screen.dart';
+import 'features/counter/screens/counter_screen.dart';
+import 'features/settings/screens/settings_screen.dart';
 import 'features/splash/screens/splash_screen.dart';
 
 class MenuPage extends StatelessWidget {
@@ -119,6 +124,54 @@ class MenuPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
+          // GD 1: Màn hình Đăng nhập (Slide 5)
+          _buildExerciseCard(
+            context,
+            icon: Icons.login_rounded,
+            title: 'GD 1: Màn hình Đăng nhập (Login)',
+            subtitle: 'Logo tròn, TextField Email/Mật khẩu ẩn hiện, Quên mật khẩu, Tiếp tục với Google (Slide 5)',
+            color: Colors.indigo,
+            destination: const LoginScreen(),
+          ),
+
+          const SizedBox(height: 12),
+
+          // GD 2: Màn hình Đăng ký (Slide 6)
+          _buildExerciseCard(
+            context,
+            icon: Icons.person_add_alt_1_rounded,
+            title: 'GD 2: Màn hình Đăng ký (Register)',
+            subtitle: 'Form + GlobalKey<FormState>, 4 TextFormField có Validator tiếng Việt, Checkbox điều khoản (Slide 6)',
+            color: Colors.green,
+            destination: const RegisterScreen(),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Màn hình Quên mật khẩu (Forgot Password)
+          _buildExerciseCard(
+            context,
+            icon: Icons.lock_reset_rounded,
+            title: 'Màn hình Quên mật khẩu (Forgot Password)',
+            subtitle: 'Nhập Email khôi phục mật khẩu có kiểm tra định dạng & thông báo trạng thái',
+            color: Colors.deepOrange,
+            destination: const ForgotPasswordScreen(),
+          ),
+
+          const SizedBox(height: 12),
+
+          // GD 4: Màn hình Cài đặt (Slide 8)
+          _buildExerciseCard(
+            context,
+            icon: Icons.settings_rounded,
+            title: 'GD 4: Màn hình Cài đặt (Settings)',
+            subtitle: '2 nhóm TÀI KHOẢN (SwitchListTile) & ỨNG DỤNG (BottomSheet), Đăng xuất AlertDialog (Slide 8)',
+            color: Colors.blueGrey,
+            destination: const SettingsScreen(),
+          ),
+
+          const SizedBox(height: 12),
+
           // Thực hành 20 (Chương 3)
           _buildExerciseCard(
             context,
@@ -127,6 +180,18 @@ class MenuPage extends StatelessWidget {
             subtitle: 'Khai báo AppColors & hiển thị Wrap ô màu 80x80 (Slide 60)',
             color: Colors.teal,
             destination: const ColorPalettePage(),
+          ),
+
+          const SizedBox(height: 12),
+
+          // BTVN Chương 3 - Bài 2: Counter App nâng cấp (Slide 70)
+          _buildExerciseCard(
+            context,
+            icon: Icons.exposure_plus_1_rounded,
+            title: 'BTVN Chương 3 (Bài 2): Counter App Nâng Cao',
+            subtitle: 'Tách core/ & features/, nút Giảm không âm, Reset & Animate màu chữ (Slide 70)',
+            color: Colors.orange,
+            destination: const CounterScreen(),
           ),
 
           const SizedBox(height: 12),

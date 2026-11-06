@@ -3,9 +3,9 @@
 > **MSSV**: 22T1020794
 > **Học phần**: Lập trình ứng dụng cho các thiết bị di động
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
-> **Trạng thái hiện tại**: Đã hoàn thiện toàn bộ Chương 3; Chuẩn bị học tiếp sau 3 buổi nghỉ (học lại ngày 2026-11-06); Đã thiết lập hoàn chỉnh Android toolchain (SDK 36) & kế hoạch build APK tối ưu cho Google Pixel
+> **Trạng thái hiện tại**: Đã hoàn thiện Chương 3 (gồm cả BTVN Bài 2 Counter & Bài 3 Splash) + Thực hành dựng giao diện Chương 4 (GD 1 Login + TK Admin ảo, GD 2 Register, Quên mật khẩu, GD 4 Settings); Lên kế hoạch nối Google Firebase cho nút "Tiếp tục với Google"
 > **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (kiểm tra giữa kỳ / cuối kỳ qua APK arm64-v8a)
-> **Cập nhật lần cuối**: 2026-11-05
+> **Cập nhật lần cuối**: 2026-11-06
 
 ---
 
@@ -36,7 +36,7 @@
 | 1 | Trang chủ, danh mục, tìm kiếm sản phẩm | ⬜ Chưa bắt đầu |
 | 2 | Chi tiết sản phẩm và đánh giá | ⬜ Chưa bắt đầu |
 | 3 | Giỏ hàng, danh sách yêu thích | ⬜ Chưa bắt đầu |
-| 4 | Đăng nhập bằng email và Google | ⬜ Chưa bắt đầu |
+| 4 | Đăng nhập bằng email và Google | ⏳ Đã dựng xong UI (GD 1, GD 2, Quên MK + TK Admin ảo); chờ nối API / Firebase |
 | 5 | Lịch sử đơn hàng, thông báo đẩy | ⬜ Chưa bắt đầu |
 | 6 | Quét mã QR sản phẩm | ⬜ Chưa bắt đầu |
 
@@ -94,9 +94,20 @@
 - [x] Khai báo kích thước chuẩn `AppSizes` (Slide 61)
 - [x] `ThemeData` tùy chỉnh (`AppTheme.lightTheme` - Slide 62)
 - [x] Màn hình Splash Screen có animation Fade + Slide & auto navigate (Slide 63-65, 70)
+- [x] BTVN Chương 3 - Bài 2: Tái cấu trúc Counter App (`CounterScreen`, nút Giảm không âm `>= 0`, Reset, `AnimatedDefaultTextStyle` đổi màu chữ - Slide 70)
 - [x] Xóa template code mặc định
 
-### Chương 4 → 12: ⬜ Chưa bắt đầu
+### Chương 4 - Hệ thống Widget & Thực hành dựng giao diện ⏳ Đang thực hiện
+
+- [x] **GD 1 · Màn hình Đăng nhập** (`LoginScreen` - Slide 5): Logo tròn màu chủ đạo, 2 `TextField` Email/Mật khẩu (có nút ẩn/hiện), liên kết `"Quên mật khẩu?"`, nút `"Đăng nhập"` bo góc 8, `Divider` `"hoặc"`, nút `"Tiếp tục với Google"`, nút chuyển sang `"Đăng ký tài khoản mới"`, bọc trong `SingleChildScrollView`.
+- [x] **Tài khoản Admin ảo (`MockAuthStore`)**: Hỗ trợ đăng nhập nhanh bằng `admin@shopeasy.vn` / `12345678` (hoặc gõ tắt `admin` / `admin`) + thẻ chạm điền nhanh trên `LoginScreen` và lưu tài khoản mới tạo từ `RegisterScreen`.
+- [x] **GD 2 · Màn hình Đăng ký** (`RegisterScreen` - Slide 6): `AppBar` `"Tạo tài khoản"` có nút quay lại, `Form` với `GlobalKey<FormState>`, 4 `TextFormField` (Họ tên, Email, Mật khẩu >= 8 ký tự, Nhập lại mật khẩu trùng khớp) hiện lỗi tiếng Việt, `Checkbox` đồng ý điều khoản (chưa tích thì vô hiệu hóa nút Đăng ký), liên kết cuối màn hình dẫn về trang đăng nhập.
+- [x] **Màn hình Quên mật khẩu** (`ForgotPasswordScreen`): Liên kết trực tiếp từ nút `"Quên mật khẩu?"` trên GD 1, kiểm tra định dạng Email và hiển thị thông báo gửi liên kết khôi phục.
+- [x] **GD 4 · Màn hình Cài đặt** (`SettingsScreen` - Slide 8): 2 nhóm cài đặt có tiêu đề chữ in hoa nhỏ màu xám (`TÀI KHOẢN` với 3 `SwitchListTile` lưu trong `State`; `ỨNG DỤNG` với 3 `ListTile` mở `showModalBottomSheet`), `Divider` ngăn cách không kẻ ở mục cuối mỗi nhóm, nút `"Đăng xuất"` viền đỏ mở `AlertDialog` trả về đúng kết quả `false` khi chọn Hủy.
+- [ ] **GD 3 · Thẻ cá nhân**: Giảng viên chưa yêu cầu làm.
+- [ ] **Kết nối dữ liệu API & Firebase**: Giảng viên thông báo chỉ gắn dữ liệu với API / Firebase sau khi dựng xong toàn bộ phần giao diện.
+
+### Chương 5 → 12: ⬜ Chưa bắt đầu
 
 ---
 
@@ -124,13 +135,17 @@ shopeasy_22t1020794/
 │   │   └── widgets/              ← Widget tái sử dụng toàn app
 │   │
 │   ├── features/                 ← [SHOPEASY] Các tính năng riêng biệt (Slide Trang 57)
-│   │   ├── splash/screens/       ← Màn hình splash
+│   │   ├── splash/screens/       ← splash_screen.dart (3 giai đoạn Interval)
+│   │   ├── counter/screens/      ← counter_screen.dart (BTVN Chương 3 - Bài 2)
 │   │   ├── home/                 ← Trang chủ ShopEasy
 │   │   │   ├── screens/          ← home_screen.dart
 │   │   │   └── widgets/
+│   │   ├── auth/                 ← Xác thực người dùng (GD 1, GD 2, Quên MK)
+│   │   │   ├── models/           ← mock_auth_store.dart (TK Admin ảo & đăng ký tạm)
+│   │   │   └── screens/          ← login_screen.dart, register_screen.dart, forgot_password_screen.dart
+│   │   ├── settings/screens/     ← settings_screen.dart (GD 4 - Cài đặt)
 │   │   ├── product/              ← models, screens, widgets
-│   │   ├── cart/                 ← models, screens
-│   │   └── auth/                 ← screens
+│   │   └── cart/                 ← models, screens
 │   │
 │   ├── bai_tap_1/                ← [BÀI TẬP 1] Giữ nguyên độc lập
 │   │   └── bai_tap_1_page.dart
@@ -287,8 +302,14 @@ Chương 3 (khi hoàn thành):
   - [x] lib/core/theme/app_theme.dart (Slide Trang 62)
   - [x] lib/core/widgets/color_palette_page.dart (Slide Trang 60 - TH 20)
   - [x] lib/features/splash/screens/splash_screen.dart (Slide Trang 63-65, 70)
+  - [x] lib/features/counter/screens/counter_screen.dart (Slide Trang 70 - BTVN Bài 2)
 
-Chương 4 (khi hoàn thành):
+Chương 4 (Thực hành dựng giao diện & Widget):
+  - [x] lib/features/auth/models/mock_auth_store.dart (TK Admin ảo: admin@shopeasy.vn / 12345678)
+  - [x] lib/features/auth/screens/login_screen.dart (Slide 5 - GD 1: Màn hình Đăng nhập)
+  - [x] lib/features/auth/screens/register_screen.dart (Slide 6 - GD 2: Màn hình Đăng ký)
+  - [x] lib/features/auth/screens/forgot_password_screen.dart (Màn hình Quên mật khẩu)
+  - [x] lib/features/settings/screens/settings_screen.dart (Slide 8 - GD 4: Màn hình Cài đặt)
   - [ ] lib/models/product.dart
   - [ ] lib/widgets/product_card.dart
   - [ ] lib/screens/home/home_screen.dart
@@ -472,9 +493,31 @@ dev_dependencies:
 | 7 | `go_router` | TBD |
 | 8 | `dio`, `json_annotation`, `json_serializable` | TBD |
 | 9 | `sqflite`, `shared_preferences`, `path` | TBD |
-| 10 | `firebase_core`, `firebase_auth`, `cloud_firestore` | TBD |
+| 10 | `firebase_core`, `firebase_auth`, `cloud_firestore`, `google_sign_in` | TBD |
 | 11 | `mobile_scanner`, `shimmer` | TBD |
 | 12 | `integration_test` | TBD |
+
+### Kế hoạch tích hợp Google Firebase cho nút "Tiếp tục với Google" (GD 1 - `LoginScreen`)
+
+> **Trạng thái**: ⏳ Đang ở giai đoạn dựng giao diện (theo chỉ đạo của giảng viên: *dựng xong toàn bộ giao diện trước, gắn API/Firebase sau*). Hiện tại đăng nhập qua `MockAuthStore` với tài khoản Admin ảo (`admin@shopeasy.vn` / `12345678` hoặc `admin` / `admin`).
+
+Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (Chương 10 hoặc khi giảng viên yêu cầu), nút **"Tiếp tục với Google"** trên [`lib/features/auth/screens/login_screen.dart`](lib/features/auth/screens/login_screen.dart) cùng luồng Đăng nhập / Đăng ký / Quên mật khẩu sẽ được nối với **Google Firebase Authentication** theo lộ trình:
+
+1. **Khởi tạo & Cấu hình Firebase Project (`flutterfire configure`)**:
+   - Thêm dependencies: `firebase_core`, `firebase_auth`, `google_sign_in`.
+   - Chạy `flutterfire configure` tạo file `lib/firebase_options.dart` và `android/app/google-services.json` cho package `com.example.shopeasy_22t1020794`.
+   - Khai báo chứng chỉ **SHA-1 & SHA-256** (của debug keystore trên Mac và release keystore) lên Firebase Console để OAuth Google hoạt động trên cả **Web (Ungoogled Chromium)** và máy thật **Google Pixel (`arm64-v8a`)**.
+2. **Kích hoạt Sign-in Providers trên Firebase Console**:
+   - **Google Sign-In Provider**: Kết nối với nút `"Tiếp tục với Google"` trên GD 1 (`LoginScreen`):
+     - Trên Web: sử dụng `FirebaseAuth.instance.signInWithPopup(GoogleAuthProvider())`.
+     - Trên Android (Google Pixel): sử dụng `GoogleSignIn().signIn()` lấy `GoogleSignInAuthentication` (`accessToken`, `idToken`) → `GoogleAuthProvider.credential(...)` → `FirebaseAuth.instance.signInWithCredential(...)`.
+   - **Email/Password Provider**:
+     - `LoginScreen` (GD 1): `signInWithEmailAndPassword(email, password)`.
+     - `RegisterScreen` (GD 2): `createUserWithEmailAndPassword(email, password)` + `updateDisplayName(fullName)`.
+     - `ForgotPasswordScreen`: `sendPasswordResetEmail(email: email)`.
+     - `SettingsScreen` (GD 4): Nút `"Đăng xuất"` gọi `FirebaseAuth.instance.signOut()` và `GoogleSignIn().signOut()`.
+3. **Chế độ Hybrid Fallback (`MockAuthStore` + `FirebaseAuth`)**:
+   - Giữ lại tài khoản Admin ảo (`admin@shopeasy.vn` / `12345678`) trong `AuthService` làm fallback an toàn để khi chấm bài ở phòng máy không có Internet hoặc lỗi mạng vẫn đăng nhập demo được 100%.
 
 ---
 
@@ -559,6 +602,30 @@ dev_dependencies:
 3. Giữ vững cấu trúc Hub `MenuPage` như một "Super-App" tích hợp cả 4 bài thực hành rời rạc (Bài 1, Bài 2, Bài 2.1, Bảng màu TH 20) và Đồ án lớn ShopEasy để giảng viên dễ dàng chấm thi trực tiếp trên màn hình điện thoại mà không cần đổi file `main.dart`.
 4. Bổ sung 2 kỹ năng mới `animation-vocabulary` và `find-animation-opportunities` từ bản `sickn33/agentic-awesome-skills@v20.5.0` phục vụ tư duy chuyển động UI cho Chương 4 trở đi.
 5. Cập nhật và lưu lại toàn bộ kế hoạch vào `CLAUDE.md` và `agentmemory`.
+
+### Session 9 - 2026-11-06 15:25
+
+**Bối cảnh**:
+- Buổi học thực hành trực tiếp trên lớp sau 3 buổi nghỉ. Giảng viên yêu cầu thực hành dựng bộ giao diện xác thực & cài đặt (GD 1: Đăng nhập, GD 2: Đăng ký, Quên mật khẩu, GD 4: Cài đặt; riêng GD 3: Thẻ cá nhân giảng viên chưa yêu cầu làm).
+- Giảng viên thông báo rõ: **Giai đoạn hiện tại tập trung hoàn thiện giao diện trước, dữ liệu sẽ gắn với API/Firebase sau khi dựng xong giao diện**.
+
+**Yêu cầu & Thực hiện**:
+1. Hoàn thiện nốt **BTVN Chương 3 - Bài 2 (`CounterScreen`)** tại `lib/features/counter/screens/counter_screen.dart` (tách `core/` & `features/`, nút Giảm giới hạn không âm `>= 0`, nút Reset, và `AnimatedDefaultTextStyle` đổi màu chữ theo `AppColors` - Slide 70).
+2. Thực hiện **GD 1 · Màn hình Đăng nhập (`LoginScreen` - Slide 5)** tại `lib/features/auth/screens/login_screen.dart`:
+   - Logo tròn màu chủ đạo + tên app + dòng giới thiệu ngắn.
+   - 2 ô `TextField` Email & Mật khẩu (có nút mắt ẩn/hiện ký tự).
+   - Liên kết `"Quên mật khẩu?"` căn phải dẫn trực tiếp sang `ForgotPasswordScreen`.
+   - Nút `"Đăng nhập"` chiếm hết chiều ngang, bo góc 8.
+   - Đường kẻ `Divider` có chữ `"hoặc"` ở giữa + nút viền `"Tiếp tục với Google"` + nút `"Đăng ký tài khoản mới"` dẫn sang `RegisterScreen`, bọc trong `SingleChildScrollView`.
+3. Tạo **Tài khoản Admin ảo (`MockAuthStore`)** tại `lib/features/auth/models/mock_auth_store.dart` (`admin@shopeasy.vn` / `12345678` và gõ tắt `admin` / `admin`) kèm thẻ chạm điền nhanh trên `LoginScreen` để thuận tiện đăng nhập và nộp bài, đồng thời cho phép đăng nhập bằng tài khoản vừa đăng ký từ `RegisterScreen`.
+4. Thực hiện **GD 2 · Màn hình Đăng ký (`RegisterScreen` - Slide 6)** tại `lib/features/auth/screens/register_screen.dart`:
+   - `AppBar` `"Tạo tài khoản"` có nút quay lại, `Form` với `GlobalKey<FormState>`, 4 `TextFormField` có `validator` báo lỗi tiếng Việt (Họ tên không rỗng, Email đúng định dạng, Mật khẩu >= 8 ký tự, Nhập lại mật khẩu trùng khớp).
+   - `Checkbox` đồng ý điều khoản (chưa tích thì vô hiệu hóa nút Đăng ký) và dòng chữ cuối màn hình dẫn về trang đăng nhập.
+5. Thực hiện **Màn hình Quên mật khẩu (`ForgotPasswordScreen`)** tại `lib/features/auth/screens/forgot_password_screen.dart` kết nối từ nút `"Quên mật khẩu?"` trên GD 1.
+6. Thực hiện **GD 4 · Màn hình Cài đặt (`SettingsScreen` - Slide 8)** tại `lib/features/settings/screens/settings_screen.dart`:
+   - 2 nhóm cài đặt có tiêu đề chữ in hoa nhỏ màu xám (`TÀI KHOẢN` dùng `SwitchListTile` lưu trong `State`; `ỨNG DỤNG` dùng `ListTile` mở `showModalBottomSheet` chọn giá trị).
+   - Đường kẻ mảnh `Divider` ngăn cách giữa các mục (không kẻ ở mục cuối mỗi nhóm), nút `"Đăng xuất"` viền đỏ mở `AlertDialog` xác nhận trả về đúng `false` khi bấm Hủy.
+7. Lập kế hoạch tích hợp **Google Firebase Authentication** cho nút `"Tiếp tục với Google"` trên GD 1 vào `CLAUDE.md`, viết đủ 6 kịch bản widget test trong `test/widget_test.dart` (`flutter analyze` 0 lỗi, `flutter test` 6/6 PASS), và commit & push lên GitHub.
 
 ---
 
