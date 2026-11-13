@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/cart_feedback.dart';
+import '../../../core/widgets/cart_badge_button.dart';
+import '../../cart/models/cart_store.dart';
+import '../../product/data/mock_products.dart';
+import '../../product/models/product.dart';
+import '../../product/screens/product_detail_screen.dart';
+import '../../product/widgets/product_catalog_view.dart';
+import '../../product/widgets/shop_account_and_favorites.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,7 +21,21 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   int _currentIndex = 0;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _openCatalogSearch() {
+    setState(() => _currentIndex = 1);
+    _searchFocusNode.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,42 +64,40 @@ class _HomeScreenState extends State<HomeScreen> {
             IconButton(
               icon: const Icon(Icons.search),
               tooltip: 'Tìm kiếm',
-              onPressed: () {},
+              onPressed: _openCatalogSearch,
             ),
             IconButton(
               icon: const Icon(Icons.notifications_outlined),
               tooltip: 'Thông báo',
-              onPressed: () {},
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Chưa có thông báo mới')),
+                );
+              },
             ),
-            IconButton(
-              icon: const Icon(Icons.shopping_cart_outlined),
-              tooltip: 'Giỏ hàng',
-              onPressed: () {},
+            CartBadgeButton(
+              listenable: CartStore.instance,
+              countBuilder: () => CartStore.instance.totalQuantity,
+              onPressed: () => openCartScreen(context),
             ),
           ],
         ),
         body: IndexedStack(
           index: _currentIndex,
-          children: const [
-            _HomeTabContent(),
-            _FeaturePlaceholderState(
-              icon: Icons.category_rounded,
-              title: 'Danh mục & Bộ lọc sản phẩm',
-              subtitle:
-                  'Sẽ được xây dựng ở Chương 4 & Chương 5 với bố cục Responsive Grid và thanh tìm kiếm.',
+          children: [
+            _HomeTabContent(
+              onViewAllProducts: () => setState(() => _currentIndex = 1),
             ),
-            _FeaturePlaceholderState(
-              icon: Icons.favorite_rounded,
-              title: 'Danh sách yêu thích trống',
-              subtitle:
-                  'Chức năng Giỏ hàng & Yêu thích quản lý trạng thái sẽ được phát triển ở Chương 6.',
+            ProductCatalogView(
+              searchController: _searchController,
+              searchFocusNode: _searchFocusNode,
+              heroTagPrefix: 'home_catalog',
             ),
-            _FeaturePlaceholderState(
-              icon: Icons.person_rounded,
-              title: 'Tài khoản người dùng',
-              subtitle:
-                  'Đăng nhập Email/Google với Firebase Auth & đồng bộ Firestore sẽ được tích hợp ở Chương 10.',
+            FavoriteProductsView(
+              heroTagPrefix: 'home_fav',
+              onExploreProducts: () => setState(() => _currentIndex = 1),
             ),
+            const ShopAccountView(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -117,7 +138,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeTabContent extends StatelessWidget {
-  const _HomeTabContent();
+  final VoidCallback onViewAllProducts;
+
+  const _HomeTabContent({required this.onViewAllProducts});
 
   @override
   Widget build(BuildContext context) {
@@ -179,31 +202,31 @@ class _HomeTabContent extends StatelessWidget {
                 icon: Icons.laptop_chromebook_rounded,
                 label: 'Laptop',
               ),
-              _CategoryItem(
-                icon: Icons.headphones_rounded,
-                label: 'Phụ kiện',
-              ),
-              _CategoryItem(
-                icon: Icons.watch_rounded,
-                label: 'Đồng hồ',
-              ),
-              _CategoryItem(
-                icon: Icons.camera_alt_rounded,
-                label: 'Máy ảnh',
-              ),
+              _CategoryItem(icon: Icons.headphones_rounded, label: 'Phụ kiện'),
+              _CategoryItem(icon: Icons.watch_rounded, label: 'Đồng hồ'),
+              _CategoryItem(icon: Icons.camera_alt_rounded, label: 'Máy ảnh'),
             ],
           ),
         ),
         const SizedBox(height: AppSizes.paddingL),
 
         // Khu vực sản phẩm đề xuất
-        const Text(
-          'Sản phẩm mới nhất',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Sản phẩm mới nhất',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            TextButton(
+              onPressed: onViewAllProducts,
+              child: const Text('Xem tất cả'),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         GridView.count(
@@ -213,30 +236,34 @@ class _HomeTabContent extends StatelessWidget {
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
           childAspectRatio: 0.78,
-          children: const [
+          children: [
             _PreviewProductCard(
               name: 'Laptop Gaming Pro',
               price: '24.990.000 đ',
               rating: '4.8',
               inStock: true,
+              product: MockProducts.all[1],
             ),
             _PreviewProductCard(
               name: 'Smartphone X Plus',
               price: '15.490.000 đ',
               rating: '4.9',
               inStock: true,
+              product: MockProducts.all[0],
             ),
             _PreviewProductCard(
               name: 'Tai nghe chống ồn',
               price: '3.290.000 đ',
               rating: '4.7',
               inStock: true,
+              product: MockProducts.all[2],
             ),
             _PreviewProductCard(
               name: 'Đồng hồ thông minh',
               price: '4.890.000 đ',
               rating: '4.6',
               inStock: false,
+              product: MockProducts.all[3],
             ),
           ],
         ),
@@ -249,10 +276,7 @@ class _CategoryItem extends StatelessWidget {
   final IconData icon;
   final String label;
 
-  const _CategoryItem({
-    required this.icon,
-    required this.label,
-  });
+  const _CategoryItem({required this.icon, required this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -263,11 +287,7 @@ class _CategoryItem extends StatelessWidget {
           CircleAvatar(
             radius: 26,
             backgroundColor: AppColors.primaryLight,
-            child: Icon(
-              icon,
-              color: AppColors.primary,
-              size: AppSizes.iconM,
-            ),
+            child: Icon(icon, color: AppColors.primary, size: AppSizes.iconM),
           ),
           const SizedBox(height: 6),
           Text(
@@ -289,140 +309,100 @@ class _PreviewProductCard extends StatelessWidget {
   final String price;
   final String rating;
   final bool inStock;
+  final Product product;
 
   const _PreviewProductCard({
     required this.name,
     required this.price,
     required this.rating,
     required this.inStock,
+    required this.product,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(AppSizes.radiusS),
-                  border: Border.all(color: AppColors.divider),
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.image_outlined,
-                    size: 44,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSizes.paddingS),
-            Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: AppSizes.paddingXS),
-            Text(
-              inStock ? 'Còn hàng' : 'Tạm hết hàng',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: inStock ? AppColors.success : AppColors.error,
-              ),
-            ),
-            const SizedBox(height: AppSizes.paddingXS),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  price,
-                  style: const TextStyle(
-                    color: AppColors.secondary, // Cam, dùng cho giá và CTA (Slide 59)
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.star_rounded,
-                      size: AppSizes.iconS,
-                      color: Colors.amber,
-                    ),
-                    const SizedBox(width: 2),
-                    Text(
-                      rating,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProductDetailScreen(product: product),
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _FeaturePlaceholderState extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  const _FeaturePlaceholderState({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSizes.paddingL),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: AppColors.primaryLight,
-              child: Icon(icon, size: 36, color: AppColors.primary),
-            ),
-            const SizedBox(height: AppSizes.paddingM),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusS),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.image_outlined,
+                      size: 44,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: AppSizes.paddingS),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.4,
+              const SizedBox(height: AppSizes.paddingS),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSizes.paddingXS),
+              Text(
+                inStock ? 'Còn hàng' : 'Tạm hết hàng',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  color: inStock ? AppColors.success : AppColors.error,
+                ),
+              ),
+              const SizedBox(height: AppSizes.paddingXS),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      color: AppColors
+                          .secondary, // Cam, dùng cho giá và CTA (Slide 59)
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.star_rounded,
+                        size: AppSizes.iconS,
+                        color: Colors.amber,
+                      ),
+                      const SizedBox(width: 2),
+                      Text(
+                        rating,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

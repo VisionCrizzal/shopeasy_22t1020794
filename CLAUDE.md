@@ -3,9 +3,9 @@
 > **MSSV**: 22T1020794
 > **Học phần**: Lập trình ứng dụng cho các thiết bị di động
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
-> **Trạng thái hiện tại**: Đã hoàn thiện Chương 3 (gồm cả BTVN Bài 2 Counter & Bài 3 Splash) + Thực hành dựng giao diện Chương 4 (GD 1 Login + TK Admin ảo, GD 2 Register, Quên mật khẩu, GD 4 Settings); Lên kế hoạch nối Google Firebase cho nút "Tiếp tục với Google"
+> **Trạng thái hiện tại**: Đã hoàn thiện Chương 3 + Thực hành dựng giao diện Chương 4 & 5 (`GD 1` Login, `GD 2` Register, Quên mật khẩu, `GD 4` Settings, `GD 5` ProductCard, `GD 6` Danh sách sản phẩm, `GD 7` Chi tiết sản phẩm, `GD 8` Giỏ hàng) dùng `ChangeNotifier` nội bộ (`flutter analyze` 0 lỗi, `flutter test` 10/10 PASS)
 > **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (kiểm tra giữa kỳ / cuối kỳ qua APK arm64-v8a)
-> **Cập nhật lần cuối**: 2026-11-06
+> **Cập nhật lần cuối**: 2026-11-13
 
 ---
 
@@ -33,9 +33,9 @@
 
 | # | Tính năng | Trạng thái |
 |---|-----------|------------|
-| 1 | Trang chủ, danh mục, tìm kiếm sản phẩm | ⬜ Chưa bắt đầu |
-| 2 | Chi tiết sản phẩm và đánh giá | ⬜ Chưa bắt đầu |
-| 3 | Giỏ hàng, danh sách yêu thích | ⬜ Chưa bắt đầu |
+| 1 | Trang chủ, danh mục, tìm kiếm sản phẩm | ⏳ Đã dựng xong UI (GD 5 ProductCard, GD 6 Danh sách + tìm kiếm & FilterChip); chờ nối API |
+| 2 | Chi tiết sản phẩm và đánh giá | ⏳ Đã dựng xong UI (GD 7 SliverAppBar, PageView & mô tả mở rộng); chờ nối API |
+| 3 | Giỏ hàng, danh sách yêu thích | ⏳ Đã dựng xong UI + state cục bộ (`CartStore` GD 8, `FavoriteStore`); chờ lưu SQLite / API |
 | 4 | Đăng nhập bằng email và Google | ⏳ Đã dựng xong UI (GD 1, GD 2, Quên MK + TK Admin ảo); chờ nối API / Firebase |
 | 5 | Lịch sử đơn hàng, thông báo đẩy | ⬜ Chưa bắt đầu |
 | 6 | Quét mã QR sản phẩm | ⬜ Chưa bắt đầu |
@@ -97,17 +97,21 @@
 - [x] BTVN Chương 3 - Bài 2: Tái cấu trúc Counter App (`CounterScreen`, nút Giảm không âm `>= 0`, Reset, `AnimatedDefaultTextStyle` đổi màu chữ - Slide 70)
 - [x] Xóa template code mặc định
 
-### Chương 4 - Hệ thống Widget & Thực hành dựng giao diện ⏳ Đang thực hiện
+### Chương 4 & 5 - Hệ thống Widget, Layout & Thực hành dựng giao diện ⏳ Đang thực hiện
 
 - [x] **GD 1 · Màn hình Đăng nhập** (`LoginScreen` - Slide 5): Logo tròn màu chủ đạo, 2 `TextField` Email/Mật khẩu (có nút ẩn/hiện), liên kết `"Quên mật khẩu?"`, nút `"Đăng nhập"` bo góc 8, `Divider` `"hoặc"`, nút `"Tiếp tục với Google"`, nút chuyển sang `"Đăng ký tài khoản mới"`, bọc trong `SingleChildScrollView`.
 - [x] **Tài khoản Admin ảo (`MockAuthStore`)**: Hỗ trợ đăng nhập nhanh bằng `admin@shopeasy.vn` / `12345678` (hoặc gõ tắt `admin` / `admin`) + thẻ chạm điền nhanh trên `LoginScreen` và lưu tài khoản mới tạo từ `RegisterScreen`.
 - [x] **GD 2 · Màn hình Đăng ký** (`RegisterScreen` - Slide 6): `AppBar` `"Tạo tài khoản"` có nút quay lại, `Form` với `GlobalKey<FormState>`, 4 `TextFormField` (Họ tên, Email, Mật khẩu >= 8 ký tự, Nhập lại mật khẩu trùng khớp) hiện lỗi tiếng Việt, `Checkbox` đồng ý điều khoản (chưa tích thì vô hiệu hóa nút Đăng ký), liên kết cuối màn hình dẫn về trang đăng nhập.
 - [x] **Màn hình Quên mật khẩu** (`ForgotPasswordScreen`): Liên kết trực tiếp từ nút `"Quên mật khẩu?"` trên GD 1, kiểm tra định dạng Email và hiển thị thông báo gửi liên kết khôi phục.
 - [x] **GD 4 · Màn hình Cài đặt** (`SettingsScreen` - Slide 8): 2 nhóm cài đặt có tiêu đề chữ in hoa nhỏ màu xám (`TÀI KHOẢN` với 3 `SwitchListTile` lưu trong `State`; `ỨNG DỤNG` với 3 `ListTile` mở `showModalBottomSheet`), `Divider` ngăn cách không kẻ ở mục cuối mỗi nhóm, nút `"Đăng xuất"` viền đỏ mở `AlertDialog` trả về đúng kết quả `false` khi chọn Hủy.
+- [x] **GD 5 · Thẻ sản phẩm (`ProductCard` - Slide 9)**: Ảnh bo góc (`Card` `clipBehavior`), badge giảm giá góc trên trái, nút yêu thích tròn góc trên phải, tên tối đa 2 dòng cân đều bố cục, hàng 5 sao + điểm + lượt đánh giá, giá cam đậm + giá gốc gạch ngang, `FilledButton` `"Thêm vào giỏ"`.
+- [x] **GD 6 · Màn hình Danh sách sản phẩm (`ProductListScreen` - Slide 11)**: `AppBar` có tìm kiếm + giỏ hàng `Badge`, ô tìm kiếm bo tròn lọc trực tiếp, `FilterChip` danh mục cuộn ngang lọc đồng thời với từ khóa, `GridView.builder` responsive tái dùng `ProductCard`, và `NavigationBar` 3 mục (`Sản phẩm`, `Yêu thích`, `Tài khoản`).
+- [x] **GD 7 · Màn hình Chi tiết sản phẩm (`ProductDetailScreen` - Slide 12)**: `CustomScrollView` + `SliverAppBar` thu gọn mượt, `PageView` vuốt ngang nhiều ảnh + chấm indicator, nút Back & Yêu thích nền trắng mờ nổi trên ảnh, mô tả `"Xem thêm"`/`"Thu gọn"`, thanh hành động cố định dưới đáy (`SafeArea`).
+- [x] **GD 8 · Màn hình Giỏ hàng (`CartScreen` - Slide 13)**: `ListView.builder` + `Dismissible` vuốt xóa kèm `SnackBar` `"Hoàn tác"`, bộ chọn `- 1 +` về `0` tự xóa, bảng tính tiền tự cập nhật miễn phí vận chuyển đơn từ `500.000 ₫`, trạng thái giỏ trống `EmptyStateWidget` có nút `"Tiếp tục mua sắm"`.
 - [ ] **GD 3 · Thẻ cá nhân**: Giảng viên chưa yêu cầu làm.
 - [ ] **Kết nối dữ liệu API & Firebase**: Giảng viên thông báo chỉ gắn dữ liệu với API / Firebase sau khi dựng xong toàn bộ phần giao diện.
 
-### Chương 5 → 12: ⬜ Chưa bắt đầu
+### Chương 6 → 12: ⬜ Chưa bắt đầu
 
 ---
 
@@ -144,8 +148,8 @@ shopeasy_22t1020794/
 │   │   │   ├── models/           ← mock_auth_store.dart (TK Admin ảo & đăng ký tạm)
 │   │   │   └── screens/          ← login_screen.dart, register_screen.dart, forgot_password_screen.dart
 │   │   ├── settings/screens/     ← settings_screen.dart (GD 4 - Cài đặt)
-│   │   ├── product/              ← models, screens, widgets
-│   │   └── cart/                 ← models, screens
+│   │   ├── product/              ← constants, data, models (Product, FavoriteStore), widgets (ProductCard GD 5, ProductCatalogView), screens (ProductList GD 6, ProductDetail GD 7, Demo GD 5)
+│   │   └── cart/                 ← models (CartItem, CartStore), widgets (CartItemTile, CartSummaryBar), screens (CartScreen GD 8)
 │   │
 │   ├── bai_tap_1/                ← [BÀI TẬP 1] Giữ nguyên độc lập
 │   │   └── bai_tap_1_page.dart
@@ -304,16 +308,19 @@ Chương 3 (khi hoàn thành):
   - [x] lib/features/splash/screens/splash_screen.dart (Slide Trang 63-65, 70)
   - [x] lib/features/counter/screens/counter_screen.dart (Slide Trang 70 - BTVN Bài 2)
 
-Chương 4 (Thực hành dựng giao diện & Widget):
+Chương 4 & 5 (Thực hành dựng giao diện & Widget):
   - [x] lib/features/auth/models/mock_auth_store.dart (TK Admin ảo: admin@shopeasy.vn / 12345678)
   - [x] lib/features/auth/screens/login_screen.dart (Slide 5 - GD 1: Màn hình Đăng nhập)
   - [x] lib/features/auth/screens/register_screen.dart (Slide 6 - GD 2: Màn hình Đăng ký)
   - [x] lib/features/auth/screens/forgot_password_screen.dart (Màn hình Quên mật khẩu)
   - [x] lib/features/settings/screens/settings_screen.dart (Slide 8 - GD 4: Màn hình Cài đặt)
-  - [ ] lib/models/product.dart
-  - [ ] lib/widgets/product_card.dart
-  - [ ] lib/screens/home/home_screen.dart
-  - [ ] lib/screens/product_detail/product_detail_screen.dart
+  - [x] lib/core/utils/currency_formatter.dart & cart_feedback.dart
+  - [x] lib/core/widgets/empty_state_widget.dart & cart_badge_button.dart
+  - [x] lib/features/product/models/product.dart & favorite_store.dart & data/mock_products.dart
+  - [x] lib/features/product/widgets/product_card.dart (Slide 9 - GD 5) & responsive_product_grid.dart & product_catalog_view.dart
+  - [x] lib/features/product/screens/product_list_screen.dart (Slide 11 - GD 6) & product_detail_screen.dart (Slide 12 - GD 7) & product_card_demo_screen.dart
+  - [x] lib/features/cart/models/cart_item.dart & cart_store.dart
+  - [x] lib/features/cart/widgets/cart_item_tile.dart & cart_summary_bar.dart & screens/cart_screen.dart (Slide 13 - GD 8)
 
 (Sẽ được cập nhật sau mỗi chương)
 ```
@@ -626,6 +633,16 @@ Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (C
    - 2 nhóm cài đặt có tiêu đề chữ in hoa nhỏ màu xám (`TÀI KHOẢN` dùng `SwitchListTile` lưu trong `State`; `ỨNG DỤNG` dùng `ListTile` mở `showModalBottomSheet` chọn giá trị).
    - Đường kẻ mảnh `Divider` ngăn cách giữa các mục (không kẻ ở mục cuối mỗi nhóm), nút `"Đăng xuất"` viền đỏ mở `AlertDialog` xác nhận trả về đúng `false` khi bấm Hủy.
 7. Lập kế hoạch tích hợp **Google Firebase Authentication** cho nút `"Tiếp tục với Google"` trên GD 1 vào `CLAUDE.md`, viết đủ 6 kịch bản widget test trong `test/widget_test.dart` (`flutter analyze` 0 lỗi, `flutter test` 6/6 PASS), và commit & push lên GitHub.
+
+### Session 10 - 2026-11-13 13:55
+
+**Bối cảnh**: Giảng viên gửi tài liệu PDF thực hành đầy đủ `thuc-hanh-giao-dien.pdf` (25 trang); yêu cầu triển khai bộ giao diện **Danh sách sản phẩm (`GD 6` kèm `GD 5`), Chi tiết sản phẩm (`GD 7`), và Giỏ hàng (`GD 8`)**.
+**Yêu cầu & Thực hiện**:
+1. Quét toàn bộ 25 trang PDF qua `local-ocr` (`--vision-only`) và bóc chi tiết các trang mẫu (`3, 9, 11, 12, 13`), lập kế hoạch chi tiết trước khi cài đặt.
+2. Xây dựng tầng dùng chung trong `core/`: `CurrencyFormatter`, `cart_feedback.dart`, `EmptyStateWidget`, `CartBadgeButton`, và `ProductDimens` + `MockProducts` + `FavoriteStore` + `CartStore` dùng Flutter core `ChangeNotifier` (tuân thủ không thêm dependencies Chương 6+).
+3. Triển khai **GD 5 (`ProductCard`)**, **GD 6 (`ProductListScreen` + `ProductCatalogView` + `ResponsiveProductGrid`)**, **GD 7 (`ProductDetailScreen`)**, và **GD 8 (`CartScreen` + `CartItemTile` + `CartSummaryBar`)** với mọi `build()` <= 60 dòng và đầy đủ UI states (rỗng, không có kết quả, tiêu đề/mô tả dài, hoàn tác).
+4. Kết nối cả 4 thẻ bài tập mới lên `MenuPage` và tích hợp liền mạch vào `HomeScreen` (`Badge` giỏ hàng, tab `Danh mục`, tab `Yêu thích`, tab `Cá nhân`).
+5. Bổ sung 4 nhóm widget test chuyên sâu trong `test/widget_test.dart` (bao gồm kiểm tra không tràn trên khung dọc `360x640` và ngang `800x400`): đạt `flutter analyze` 0 lỗi và `flutter test` **10/10 PASS**.
 
 ---
 

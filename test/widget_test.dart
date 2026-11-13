@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shopeasy_22t1020794/core/constants/app_colors.dart';
 import 'package:shopeasy_22t1020794/main.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/forgot_password_screen.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/login_screen.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/register_screen.dart';
+import 'package:shopeasy_22t1020794/features/cart/models/cart_store.dart';
+import 'package:shopeasy_22t1020794/features/cart/screens/cart_screen.dart';
 import 'package:shopeasy_22t1020794/features/counter/screens/counter_screen.dart';
+import 'package:shopeasy_22t1020794/features/product/data/mock_products.dart';
+import 'package:shopeasy_22t1020794/features/product/screens/product_card_demo_screen.dart';
+import 'package:shopeasy_22t1020794/features/product/screens/product_detail_screen.dart';
+import 'package:shopeasy_22t1020794/features/product/screens/product_list_screen.dart';
+import 'package:shopeasy_22t1020794/features/product/widgets/product_card.dart';
 import 'package:shopeasy_22t1020794/features/settings/screens/settings_screen.dart';
 import 'package:shopeasy_22t1020794/features/splash/screens/splash_screen.dart';
 import 'package:shopeasy_22t1020794/features/home/screens/home_screen.dart';
@@ -151,5 +159,152 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('GD 5: ProductCard hiển thị badge giảm giá, giá cam in đậm, giá gốc gạch ngang và tim',
+      (WidgetTester tester) async {
+    CartStore.instance.resetDemoItems();
+    await tester.pumpWidget(const MaterialApp(home: ProductCardDemoScreen()));
+
+    expect(find.byType(ProductCard), findsWidgets);
+    expect(find.text('-24%'), findsOneWidget);
+    expect(find.text('21.990.000 ₫'), findsOneWidget);
+    expect(find.text('28.990.000 ₫'), findsOneWidget);
+
+    final Text originalPriceWidget = tester.widget(find.text('28.990.000 ₫'));
+    expect(originalPriceWidget.style?.decoration, TextDecoration.lineThrough);
+
+    final Text currentPriceWidget = tester.widget(find.text('21.990.000 ₫'));
+    expect(currentPriceWidget.style?.color, AppColors.secondary);
+    expect(currentPriceWidget.style?.fontWeight, FontWeight.bold);
+  });
+
+  testWidgets('GD 6: ProductListScreen lọc đồng thời chip + tìm kiếm, cập nhật Badge và không tràn ngang/dọc',
+      (WidgetTester tester) async {
+    CartStore.instance.resetDemoItems();
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    // Kiểm tra màn hình điện thoại dọc (360x640)
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(360, 640);
+    await tester.pumpWidget(const MaterialApp(home: ProductListScreen()));
+
+    expect(find.byType(Badge), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(3));
+
+    // Chọn danh mục Laptop (cuộn ngang chip bar nếu cần) và nhập từ khóa tìm kiếm đồng thời
+    final Finder laptopChip = find.widgetWithText(FilterChip, 'Laptop');
+    await tester.ensureVisible(laptopChip);
+    await tester.pumpAndSettle();
+    await tester.tap(laptopChip);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'UltraBook');
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Laptop UltraBook Pro 16 inch Màn Hình 240Hz RTX 4070 SSD 1TB Chính Hãng'),
+      findsOneWidget,
+    );
+
+    // Đổi sang danh mục Điện thoại trong khi vẫn giữ từ khóa UltraBook -> phải không ra kết quả
+    final Finder phoneChip = find.widgetWithText(FilterChip, 'Điện thoại');
+    await tester.ensureVisible(phoneChip);
+    await tester.pumpAndSettle();
+    await tester.tap(phoneChip);
+    await tester.pumpAndSettle();
+    expect(find.text('Không tìm thấy sản phẩm'), findsOneWidget);
+
+    await tester.tap(find.text('Xóa bộ lọc'));
+    await tester.pumpAndSettle();
+
+    // Bấm "Thêm vào giỏ" đầu tiên -> Badge giỏ hàng tăng từ 3 lên 4
+    await tester.tap(find.text('Thêm vào giỏ').first);
+    await tester.pump();
+    expect(CartStore.instance.totalQuantity, 4);
+
+    // Kiểm tra xoay ngang màn hình (800x400) không tràn khung
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GD 7: ProductDetailScreen vuốt ảnh, mở rộng Xem thêm và Mua ngay sang CartScreen',
+      (WidgetTester tester) async {
+    CartStore.instance.clear();
+    await tester.pumpWidget(
+      MaterialApp(home: ProductDetailScreen(product: MockProducts.all.first)),
+    );
+
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    expect(find.byType(SliverAppBar), findsOneWidget);
+    expect(find.byType(PageView), findsOneWidget);
+    expect(find.text('Mặt trước OLED 120Hz'), findsOneWidget);
+
+    // Vuốt ngang PageView sang slide thứ 2
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Cụm 3 Camera 48MP'), findsOneWidget);
+
+    // Cuộn SliverAppBar xuống và bấm Xem thêm để mở rộng mô tả dài
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Xem thêm'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Xem thêm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thu gọn'), findsOneWidget);
+
+    // Bấm Mua ngay -> thêm vào giỏ và mở CartScreen
+    await tester.tap(find.text('Mua ngay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(find.text('Giỏ hàng (1)'), findsOneWidget);
+  });
+
+  testWidgets('GD 8: CartScreen tính freeship 500k, tăng giảm về 0, vuốt xóa hoàn tác và giỏ rỗng',
+      (WidgetTester tester) async {
+    CartStore.instance.clear();
+    // Thêm sp-05 giá 240.000 ₫ (< 500.000 ₫ -> phí ship 30.000 ₫)
+    CartStore.instance.addProduct(MockProducts.all[4]);
+
+    await tester.pumpWidget(const MaterialApp(home: CartScreen()));
+
+    expect(find.text('Giỏ hàng (1)'), findsOneWidget);
+    expect(find.text('30.000 ₫'), findsOneWidget);
+    expect(find.text('270.000 ₫'), findsOneWidget);
+
+    // Tăng lên 3 cái (720.000 ₫ >= 500.000 ₫ -> Miễn phí vận chuyển)
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+
+    expect(find.text('Giỏ hàng (3)'), findsOneWidget);
+    expect(find.text('Miễn phí'), findsOneWidget);
+    expect(find.text('720.000 ₫'), findsNWidgets(2));
+
+    // Vuốt sang trái xóa sản phẩm -> bấm Hoàn tác trên SnackBar
+    await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Giỏ hàng đang trống'), findsOneWidget);
+
+    await tester.tap(find.text('Hoàn tác'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giỏ hàng (3)'), findsOneWidget);
+
+    // Giảm số lượng về 0 để xóa khỏi giỏ -> hiện màn hình trống có nút Tiếp tục mua sắm
+    await tester.tap(find.byIcon(Icons.remove_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.remove_rounded));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.remove_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Giỏ hàng đang trống'), findsOneWidget);
+    expect(find.text('Tiếp tục mua sắm'), findsOneWidget);
   });
 }
