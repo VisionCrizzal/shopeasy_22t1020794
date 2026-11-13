@@ -644,6 +644,15 @@ Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (C
 4. Kết nối cả 4 thẻ bài tập mới lên `MenuPage` và tích hợp liền mạch vào `HomeScreen` (`Badge` giỏ hàng, tab `Danh mục`, tab `Yêu thích`, tab `Cá nhân`).
 5. Bổ sung 4 nhóm widget test chuyên sâu trong `test/widget_test.dart` (bao gồm kiểm tra không tràn trên khung dọc `360x640` và ngang `800x400`): đạt `flutter analyze` 0 lỗi và `flutter test` **10/10 PASS**.
 
+### Session 11 - 2026-11-13 14:35
+
+**Bối cảnh**: Gộp toàn bộ luồng giao diện `GD 1`–`GD 8` vào thẳng ứng dụng **ShopEasy (`HomeScreen`)** để vận hành thống nhất, dọn các thẻ `GD` rời trên `MenuPage` (chưa xóa thư mục `GD` riêng) và chọn luồng vào thẳng `HomeScreen` rồi đăng nhập khi cần.
+**Yêu cầu & Thực hiện**:
+1. Dọn `lib/menu_page.dart`: chỉ xóa 8 thẻ dẫn trực tiếp vào từng màn hình `GD` (`GD 1`, `GD 2`, `Quên mật khẩu`, `GD 4`, `GD 5`, `GD 6`, `GD 7`, `GD 8`) và import thừa; giữ nguyên toàn bộ mã nguồn các màn hình `GD` trong `lib/features/`, giữ thẻ `ShopEasy - E-Commerce App` và các bài thực hành Chương 1–3 (`TH 20`, `Counter`, `Bài tập 1`, `Bài tập 2`, `Bài tập 2.1`).
+2. Thêm trạng thái phiên đăng nhập nhẹ `MockAuthStore.currentAccount` (`ValueNotifier<MockAccount?>`) cùng `logout()`; cập nhật `LoginScreen` (`popOnSuccess`, `appBarTitle`), `RegisterScreen` (`popLoginOnSuccess`) và `SettingsScreen` (`popLoginOnSuccess`) để khi gọi từ `HomeScreen` sẽ quay về đúng màn hình chính thay vì chồng thêm `HomeScreen` mới.
+3. Nâng cấp `HomeScreen`: thay lưới `_PreviewProductCard` bằng `ResponsiveProductGrid` dùng `ProductCard` (`GD 5`), đồng bộ danh mục nổi bật (`Điện thoại`, `Laptop`, `Phụ kiện`, `Đồng hồ`, `Âm thanh`) nhảy sang tab `Danh mục` (`ProductCatalogView` `GD 6`) lọc sẵn qua `ValueNotifier<String>`, và cập nhật `ShopAccountView` hiển thị trạng thái Khách / Tài khoản đang đăng nhập kèm nút Đăng nhập, Đăng ký, Đổi tài khoản và Đăng xuất.
+4. Bổ sung widget test cho `MenuPage` đã dọn và luồng tích hợp `HomeScreen` (bấm danh mục nhảy sang tab lọc sẵn, mở `ProductDetailScreen`, đăng nhập Admin từ tab `Cá nhân` quay lại `HomeScreen` hiển thị `Nguyễn Ngọc Vĩ (Admin)` và đăng xuất), đạt `flutter analyze` 0 lỗi và `flutter test` PASS 100%.
+
 ---
 
 > 💡 **Lưu ý cho AI**: File này là nguồn truth duy nhất cho dự án ShopEasy.

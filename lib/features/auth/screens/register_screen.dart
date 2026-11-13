@@ -6,7 +6,12 @@ import '../models/mock_auth_store.dart';
 import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final bool popLoginOnSuccess;
+
+  const RegisterScreen({
+    super.key,
+    this.popLoginOnSuccess = false,
+  });
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -92,7 +97,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(
+        builder: (_) => LoginScreen(popOnSuccess: widget.popLoginOnSuccess),
+      ),
     );
   }
 

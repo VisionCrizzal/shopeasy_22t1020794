@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class MockAccount {
   final String fullName;
   final String email;
@@ -15,6 +17,8 @@ class MockAccount {
 class MockAuthStore {
   static const String adminEmail = 'admin@shopeasy.vn';
   static const String adminPassword = '12345678';
+  static final ValueNotifier<MockAccount?> currentAccount =
+      ValueNotifier<MockAccount?>(null);
 
   static final List<MockAccount> _accounts = [
     const MockAccount(
@@ -42,10 +46,16 @@ class MockAuthStore {
     for (final account in _accounts) {
       if (account.email.toLowerCase() == normalizedInput &&
           account.password == password) {
+        currentAccount.value = account;
         return account;
       }
     }
     return null;
+  }
+
+  /// Đăng xuất tài khoản hiện tại về trạng thái khách.
+  static void logout() {
+    currentAccount.value = null;
   }
 
   static void registerAccount({

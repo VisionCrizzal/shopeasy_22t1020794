@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/models/mock_auth_store.dart';
 import '../../auth/screens/login_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final bool popLoginOnSuccess;
+
+  const SettingsScreen({
+    super.key,
+    this.popLoginOnSuccess = false,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -129,6 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
 
     if (confirmed == true) {
+      MockAuthStore.logout();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Đã đăng xuất thành công'),
@@ -136,7 +143,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(
+          builder: (_) => LoginScreen(popOnSuccess: widget.popLoginOnSuccess),
+        ),
       );
     } else if (confirmed == false) {
       ScaffoldMessenger.of(context).showSnackBar(

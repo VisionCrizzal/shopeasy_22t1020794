@@ -9,7 +9,14 @@ import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final bool popOnSuccess;
+  final String appBarTitle;
+
+  const LoginScreen({
+    super.key,
+    this.popOnSuccess = false,
+    this.appBarTitle = 'Đăng nhập ShopEasy',
+  });
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -68,6 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
+    if (widget.popOnSuccess) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
     );
@@ -80,7 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          title: const Text('GD 1 · Màn hình Đăng nhập'),
+          title: Text(widget.appBarTitle),
         ),
         body: SafeArea(
           // Bọc trong SingleChildScrollView để không bị tràn khi bàn phím hiện lên
@@ -413,7 +425,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => const RegisterScreen(),
+                              builder: (_) => RegisterScreen(
+                                popLoginOnSuccess: widget.popOnSuccess,
+                              ),
                             ),
                           );
                         },

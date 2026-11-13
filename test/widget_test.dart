@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shopeasy_22t1020794/core/constants/app_colors.dart';
 import 'package:shopeasy_22t1020794/main.dart';
+import 'package:shopeasy_22t1020794/features/auth/models/mock_auth_store.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/forgot_password_screen.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/login_screen.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/register_screen.dart';
@@ -306,5 +307,83 @@ void main() {
 
     expect(find.text('Giỏ hàng đang trống'), findsOneWidget);
     expect(find.text('Tiếp tục mua sắm'), findsOneWidget);
+  });
+
+  testWidgets(
+      'MenuPage giữ ShopEasy và bài tập Chương 1-3, đã ẩn các thẻ GD 1-8',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('ShopEasy - E-Commerce App'), findsOneWidget);
+    expect(find.text('TH 20: Bảng màu riêng cho ShopEasy'), findsOneWidget);
+
+    const List<String> hiddenGdTitles = [
+      'GD 1: Màn hình Đăng nhập (Login)',
+      'GD 2: Màn hình Đăng ký (Register)',
+      'Màn hình Quên mật khẩu (Forgot Password)',
+      'GD 4: Màn hình Cài đặt (Settings)',
+      'GD 5: Thẻ sản phẩm (ProductCard)',
+      'GD 6: Màn hình Danh sách sản phẩm',
+      'GD 7: Màn hình Chi tiết sản phẩm',
+      'GD 8: Màn hình Giỏ hàng (Cart)',
+    ];
+    for (final String title in hiddenGdTitles) {
+      expect(find.text(title), findsNothing);
+    }
+  });
+
+  testWidgets(
+      'HomeScreen lọc danh mục từ Trang chủ và đăng nhập quay về từ tab Cá nhân',
+      (WidgetTester tester) async {
+    MockAuthStore.logout();
+    CartStore.instance.clear();
+    addTearDown(() {
+      MockAuthStore.logout();
+      CartStore.instance.clear();
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+
+    // Trang chủ dùng ProductCard thật (GD 5)
+    expect(find.byType(ProductCard), findsAtLeastNWidgets(4));
+
+    // Chạm danh mục Laptop ở Trang chủ -> chuyển sang tab Danh mục và lọc sẵn Laptop
+    await tester.tap(find.text('Laptop'));
+    await tester.pumpAndSettle();
+
+    final IndexedStack stackAfterCategory =
+        tester.widget<IndexedStack>(find.byType(IndexedStack));
+    expect(stackAfterCategory.index, 1);
+    final FilterChip laptopChip =
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Laptop'));
+    expect(laptopChip.selected, isTrue);
+
+    // Chuyển sang tab Cá nhân -> trạng thái Khách -> mở LoginScreen và đăng nhập Admin
+    await tester.tap(find.text('Cá nhân'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Khách mua sắm'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginScreen), findsOneWidget);
+    await tester.tap(
+      find.text('TK Admin: admin@shopeasy.vn | MK: 12345678 (Chạm để điền)'),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Đăng nhập'));
+    await tester.pumpAndSettle();
+
+    // Quay về đúng HomeScreen ban đầu và hiển thị tài khoản Admin vừa đăng nhập
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Nguyễn Ngọc Vĩ (Admin)'), findsOneWidget);
+
+    // Đăng xuất trực tiếp trên tab Cá nhân -> trở về trạng thái Khách
+    await tester.ensureVisible(find.text('Đăng xuất'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đăng xuất'));
+    await tester.pumpAndSettle();
+    expect(find.text('Khách mua sắm'), findsOneWidget);
   });
 }

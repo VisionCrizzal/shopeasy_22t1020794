@@ -8,9 +8,9 @@ import '../../../core/utils/cart_feedback.dart';
 import '../../../core/widgets/cart_badge_button.dart';
 import '../../cart/models/cart_store.dart';
 import '../../product/data/mock_products.dart';
-import '../../product/models/product.dart';
-import '../../product/screens/product_detail_screen.dart';
+import '../../product/models/favorite_store.dart';
 import '../../product/widgets/product_catalog_view.dart';
+import '../../product/widgets/responsive_product_grid.dart';
 import '../../product/widgets/shop_account_and_favorites.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,18 +23,26 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
+  final ValueNotifier<String> _categoryNotifier =
+      ValueNotifier<String>(MockProducts.categories.first);
   int _currentIndex = 0;
 
   @override
   void dispose() {
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _categoryNotifier.dispose();
     super.dispose();
   }
 
   void _openCatalogSearch() {
     setState(() => _currentIndex = 1);
     _searchFocusNode.requestFocus();
+  }
+
+  void _openCategoryTab(String category) {
+    _categoryNotifier.value = category;
+    setState(() => _currentIndex = 1);
   }
 
   @override
@@ -86,16 +94,20 @@ class _HomeScreenState extends State<HomeScreen> {
           index: _currentIndex,
           children: [
             _HomeTabContent(
-              onViewAllProducts: () => setState(() => _currentIndex = 1),
+              onViewAllProducts: () =>
+                  _openCategoryTab(MockProducts.categories.first),
+              onSelectCategory: _openCategoryTab,
             ),
             ProductCatalogView(
               searchController: _searchController,
               searchFocusNode: _searchFocusNode,
               heroTagPrefix: 'home_catalog',
+              categoryNotifier: _categoryNotifier,
             ),
             FavoriteProductsView(
               heroTagPrefix: 'home_fav',
-              onExploreProducts: () => setState(() => _currentIndex = 1),
+              onExploreProducts: () =>
+                  _openCategoryTab(MockProducts.categories.first),
             ),
             const ShopAccountView(),
           ],
@@ -104,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
           selectedIndex: _currentIndex,
           backgroundColor: AppColors.surface,
           indicatorColor: AppColors.primaryLight,
-          onDestinationSelected: (index) {
+          onDestinationSelected: (int index) {
             setState(() {
               _currentIndex = index;
             });
@@ -139,47 +151,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class _HomeTabContent extends StatelessWidget {
   final VoidCallback onViewAllProducts;
+  final ValueChanged<String> onSelectCategory;
 
-  const _HomeTabContent({required this.onViewAllProducts});
+  const _HomeTabContent({
+    required this.onViewAllProducts,
+    required this.onSelectCategory,
+  });
 
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.all(AppSizes.paddingM),
       children: [
-        // Banner chào mừng đồ án
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.secondary],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(AppSizes.radiusL),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                AppStrings.welcome,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(height: AppSizes.paddingS),
-              Text(
-                'Đồ án ứng dụng thương mại điện tử xuyên suốt học phần\n${AppStrings.studentInfo}',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
+        const _HomeWelcomeBanner(),
         const SizedBox(height: AppSizes.paddingL),
-
-        // Danh mục sản phẩm (Preview)
         const Text(
           'Danh mục nổi bật',
           style: TextStyle(
@@ -189,28 +174,8 @@ class _HomeTabContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 92,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: const [
-              _CategoryItem(
-                icon: Icons.phone_iphone_rounded,
-                label: 'Điện thoại',
-              ),
-              _CategoryItem(
-                icon: Icons.laptop_chromebook_rounded,
-                label: 'Laptop',
-              ),
-              _CategoryItem(icon: Icons.headphones_rounded, label: 'Phụ kiện'),
-              _CategoryItem(icon: Icons.watch_rounded, label: 'Đồng hồ'),
-              _CategoryItem(icon: Icons.camera_alt_rounded, label: 'Máy ảnh'),
-            ],
-          ),
-        ),
+        _FeaturedCategoriesRow(onSelectCategory: onSelectCategory),
         const SizedBox(height: AppSizes.paddingL),
-
-        // Khu vực sản phẩm đề xuất
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -229,74 +194,42 @@ class _HomeTabContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 0.78,
-          children: [
-            _PreviewProductCard(
-              name: 'Laptop Gaming Pro',
-              price: '24.990.000 đ',
-              rating: '4.8',
-              inStock: true,
-              product: MockProducts.all[1],
-            ),
-            _PreviewProductCard(
-              name: 'Smartphone X Plus',
-              price: '15.490.000 đ',
-              rating: '4.9',
-              inStock: true,
-              product: MockProducts.all[0],
-            ),
-            _PreviewProductCard(
-              name: 'Tai nghe chống ồn',
-              price: '3.290.000 đ',
-              rating: '4.7',
-              inStock: true,
-              product: MockProducts.all[2],
-            ),
-            _PreviewProductCard(
-              name: 'Đồng hồ thông minh',
-              price: '4.890.000 đ',
-              rating: '4.6',
-              inStock: false,
-              product: MockProducts.all[3],
-            ),
-          ],
-        ),
+        const _FeaturedProductsSection(),
       ],
     );
   }
 }
 
-class _CategoryItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _CategoryItem({required this.icon, required this.label});
+class _HomeWelcomeBanner extends StatelessWidget {
+  const _HomeWelcomeBanner();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSizes.paddingM),
-      child: Column(
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primary, AppColors.secondary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppSizes.radiusL),
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: AppColors.primaryLight,
-            child: Icon(icon, color: AppColors.primary, size: AppSizes.iconM),
-          ),
-          const SizedBox(height: 6),
           Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w500,
+            AppStrings.welcome,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
             ),
+          ),
+          SizedBox(height: AppSizes.paddingS),
+          Text(
+            'Đồ án ứng dụng thương mại điện tử xuyên suốt học phần\n${AppStrings.studentInfo}',
+            style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
         ],
       ),
@@ -304,107 +237,113 @@ class _CategoryItem extends StatelessWidget {
   }
 }
 
-class _PreviewProductCard extends StatelessWidget {
-  final String name;
-  final String price;
-  final String rating;
-  final bool inStock;
-  final Product product;
+class _FeaturedCategoriesRow extends StatelessWidget {
+  final ValueChanged<String> onSelectCategory;
 
-  const _PreviewProductCard({
-    required this.name,
-    required this.price,
-    required this.rating,
-    required this.inStock,
-    required this.product,
+  const _FeaturedCategoriesRow({required this.onSelectCategory});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _CategoryItem(
+            icon: Icons.phone_iphone_rounded,
+            label: 'Điện thoại',
+            onTap: () => onSelectCategory('Điện thoại'),
+          ),
+          _CategoryItem(
+            icon: Icons.laptop_chromebook_rounded,
+            label: 'Laptop',
+            onTap: () => onSelectCategory('Laptop'),
+          ),
+          _CategoryItem(
+            icon: Icons.devices_other_rounded,
+            label: 'Phụ kiện',
+            onTap: () => onSelectCategory('Phụ kiện'),
+          ),
+          _CategoryItem(
+            icon: Icons.watch_rounded,
+            label: 'Đồng hồ',
+            onTap: () => onSelectCategory('Đồng hồ'),
+          ),
+          _CategoryItem(
+            icon: Icons.headphones_rounded,
+            label: 'Âm thanh',
+            onTap: () => onSelectCategory('Âm thanh'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _CategoryItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSizes.paddingM),
       child: InkWell(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ProductDetailScreen(product: product),
-          ),
-        ),
+        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSizes.paddingXS),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(AppSizes.radiusS),
-                    border: Border.all(color: AppColors.divider),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.image_outlined,
-                      size: 44,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: AppColors.primaryLight,
+                child: Icon(
+                  icon,
+                  color: AppColors.primary,
+                  size: AppSizes.iconM,
                 ),
               ),
-              const SizedBox(height: AppSizes.paddingS),
+              const SizedBox(height: 6),
               Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                label,
                 style: const TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
                   color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppSizes.paddingXS),
-              Text(
-                inStock ? 'Còn hàng' : 'Tạm hết hàng',
-                style: TextStyle(
-                  fontSize: 11,
                   fontWeight: FontWeight.w500,
-                  color: inStock ? AppColors.success : AppColors.error,
                 ),
-              ),
-              const SizedBox(height: AppSizes.paddingXS),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    price,
-                    style: const TextStyle(
-                      color: AppColors
-                          .secondary, // Cam, dùng cho giá và CTA (Slide 59)
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star_rounded,
-                        size: AppSizes.iconS,
-                        color: Colors.amber,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        rating,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FeaturedProductsSection extends StatelessWidget {
+  const _FeaturedProductsSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: FavoriteStore.instance,
+      builder: (BuildContext context, Widget? child) {
+        return ResponsiveProductGrid(
+          products: MockProducts.all.take(4).toList(),
+          heroTagPrefix: 'home_featured',
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+        );
+      },
     );
   }
 }

@@ -13,12 +13,14 @@ class ProductCatalogView extends StatefulWidget {
   final TextEditingController? searchController;
   final FocusNode? searchFocusNode;
   final String heroTagPrefix;
+  final ValueNotifier<String>? categoryNotifier;
 
   const ProductCatalogView({
     super.key,
     this.searchController,
     this.searchFocusNode,
     this.heroTagPrefix = 'catalog',
+    this.categoryNotifier,
   });
 
   @override
@@ -28,7 +30,7 @@ class ProductCatalogView extends StatefulWidget {
 class _ProductCatalogViewState extends State<ProductCatalogView> {
   late final TextEditingController _controller;
   late final bool _ownsController;
-  String _selectedCategory = MockProducts.categories.first;
+  late String _selectedCategory;
   String _searchQuery = '';
 
   @override
@@ -37,14 +39,37 @@ class _ProductCatalogViewState extends State<ProductCatalogView> {
     _ownsController = widget.searchController == null;
     _controller = widget.searchController ?? TextEditingController();
     _searchQuery = _controller.text;
+    _selectedCategory =
+        widget.categoryNotifier?.value ?? MockProducts.categories.first;
+    widget.categoryNotifier?.addListener(_onExternalCategoryChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant ProductCatalogView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.categoryNotifier != widget.categoryNotifier) {
+      oldWidget.categoryNotifier?.removeListener(_onExternalCategoryChanged);
+      widget.categoryNotifier?.addListener(_onExternalCategoryChanged);
+      if (widget.categoryNotifier != null) {
+        _selectedCategory = widget.categoryNotifier!.value;
+      }
+    }
   }
 
   @override
   void dispose() {
+    widget.categoryNotifier?.removeListener(_onExternalCategoryChanged);
     if (_ownsController) {
       _controller.dispose();
     }
     super.dispose();
+  }
+
+  void _onExternalCategoryChanged() {
+    final String? nextCategory = widget.categoryNotifier?.value;
+    if (nextCategory != null && nextCategory != _selectedCategory && mounted) {
+      setState(() => _selectedCategory = nextCategory);
+    }
   }
 
   List<Product> _filteredProducts() {
@@ -59,10 +84,23 @@ class _ProductCatalogViewState extends State<ProductCatalogView> {
     }).toList();
   }
 
+  void _selectCategory(String category) {
+    if (widget.categoryNotifier != null &&
+        widget.categoryNotifier!.value != category) {
+      widget.categoryNotifier!.value = category;
+    }
+    setState(() => _selectedCategory = category);
+  }
+
   void _resetFilters() {
     _controller.clear();
+    final String firstCategory = MockProducts.categories.first;
+    if (widget.categoryNotifier != null &&
+        widget.categoryNotifier!.value != firstCategory) {
+      widget.categoryNotifier!.value = firstCategory;
+    }
     setState(() {
-      _selectedCategory = MockProducts.categories.first;
+      _selectedCategory = firstCategory;
       _searchQuery = '';
     });
   }
@@ -86,8 +124,7 @@ class _ProductCatalogViewState extends State<ProductCatalogView> {
         _CategoryFilterBar(
           categories: MockProducts.categories,
           selectedCategory: _selectedCategory,
-          onSelected: (String category) =>
-              setState(() => _selectedCategory = category),
+          onSelected: _selectCategory,
         ),
         Expanded(
           child: products.isEmpty
