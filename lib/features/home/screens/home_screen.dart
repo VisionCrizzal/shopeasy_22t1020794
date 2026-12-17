@@ -163,8 +163,6 @@ class _HomeTabContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSizes.paddingM),
       children: [
-        const _HomeWelcomeBanner(),
-        const SizedBox(height: AppSizes.paddingL),
         const Text(
           'Danh mục nổi bật',
           style: TextStyle(
@@ -196,43 +194,6 @@ class _HomeTabContent extends StatelessWidget {
         const SizedBox(height: 12),
         const _FeaturedProductsSection(),
       ],
-    );
-  }
-}
-
-class _HomeWelcomeBanner extends StatelessWidget {
-  const _HomeWelcomeBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.secondary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppSizes.radiusL),
-      ),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            AppStrings.welcome,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: AppSizes.paddingS),
-          Text(
-            'Đồ án ứng dụng thương mại điện tử xuyên suốt học phần\n${AppStrings.studentInfo}',
-            style: TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-        ],
-      ),
     );
   }
 }

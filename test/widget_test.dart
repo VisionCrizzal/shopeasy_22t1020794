@@ -344,7 +344,8 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
-    // Trang chủ dùng ProductCard thật (GD 5)
+    // Trang chủ ẩn banner chào mừng và dùng ProductCard thật (GD 5)
+    expect(find.text('Chào mừng đến với ShopEasy'), findsNothing);
     expect(find.byType(ProductCard), findsAtLeastNWidgets(4));
 
     // Chạm danh mục Laptop ở Trang chủ -> chuyển sang tab Danh mục và lọc sẵn Laptop
