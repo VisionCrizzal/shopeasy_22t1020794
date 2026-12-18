@@ -19,6 +19,10 @@ class AppSizes {
   static const double thumbnailSize = 80.0;
   static const double productImageHeight = 220.0;
 
+  // Giới hạn chiều rộng khung nội dung trên màn hình rộng (Web / Tablet)
+  static const double maxCompactWidth = 720.0;
+  static const double maxContentWidth = 1120.0;
+
   // Alias tương thích ngược
   static const double paddingSmall = paddingS;
   static const double paddingMedium = paddingM;

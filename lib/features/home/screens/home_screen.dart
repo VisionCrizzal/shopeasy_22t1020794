@@ -6,12 +6,14 @@ import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cart_feedback.dart';
 import '../../../core/widgets/cart_badge_button.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../cart/models/cart_store.dart';
 import '../../product/data/mock_products.dart';
 import '../../product/models/favorite_store.dart';
 import '../../product/widgets/product_catalog_view.dart';
 import '../../product/widgets/responsive_product_grid.dart';
 import '../../product/widgets/shop_account_and_favorites.dart';
+import '../widgets/home_promo_carousel.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -90,27 +92,29 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-        body: IndexedStack(
-          index: _currentIndex,
-          children: [
-            _HomeTabContent(
-              onViewAllProducts: () =>
-                  _openCategoryTab(MockProducts.categories.first),
-              onSelectCategory: _openCategoryTab,
-            ),
-            ProductCatalogView(
-              searchController: _searchController,
-              searchFocusNode: _searchFocusNode,
-              heroTagPrefix: 'home_catalog',
-              categoryNotifier: _categoryNotifier,
-            ),
-            FavoriteProductsView(
-              heroTagPrefix: 'home_fav',
-              onExploreProducts: () =>
-                  _openCategoryTab(MockProducts.categories.first),
-            ),
-            const ShopAccountView(),
-          ],
+        body: ResponsiveCenter(
+          child: IndexedStack(
+            index: _currentIndex,
+            children: [
+              _HomeTabContent(
+                onViewAllProducts: () =>
+                    _openCategoryTab(MockProducts.categories.first),
+                onSelectCategory: _openCategoryTab,
+              ),
+              ProductCatalogView(
+                searchController: _searchController,
+                searchFocusNode: _searchFocusNode,
+                heroTagPrefix: 'home_catalog',
+                categoryNotifier: _categoryNotifier,
+              ),
+              FavoriteProductsView(
+                heroTagPrefix: 'home_fav',
+                onExploreProducts: () =>
+                    _openCategoryTab(MockProducts.categories.first),
+              ),
+              const ShopAccountView(),
+            ],
+          ),
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
@@ -163,6 +167,8 @@ class _HomeTabContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSizes.paddingM),
       children: [
+        HomePromoCarousel(onSelectCategory: onSelectCategory),
+        const SizedBox(height: AppSizes.paddingL),
         const Text(
           'Danh mục nổi bật',
           style: TextStyle(

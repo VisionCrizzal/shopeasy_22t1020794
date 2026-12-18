@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shopeasy_22t1020794/core/constants/app_colors.dart';
+import 'package:shopeasy_22t1020794/core/constants/app_sizes.dart';
 import 'package:shopeasy_22t1020794/main.dart';
 import 'package:shopeasy_22t1020794/features/auth/models/mock_auth_store.dart';
 import 'package:shopeasy_22t1020794/features/auth/screens/forgot_password_screen.dart';
@@ -17,6 +18,7 @@ import 'package:shopeasy_22t1020794/features/product/widgets/product_card.dart';
 import 'package:shopeasy_22t1020794/features/settings/screens/settings_screen.dart';
 import 'package:shopeasy_22t1020794/features/splash/screens/splash_screen.dart';
 import 'package:shopeasy_22t1020794/features/home/screens/home_screen.dart';
+import 'package:shopeasy_22t1020794/features/home/widgets/home_promo_carousel.dart';
 
 void main() {
   testWidgets('MenuPage hiển thị thông tin sinh viên và điều hướng vào ShopEasy',
@@ -168,6 +170,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ProductCardDemoScreen()));
 
     expect(find.byType(ProductCard), findsWidgets);
+    expect(find.byType(Image), findsAtLeastNWidgets(1));
     expect(find.text('-24%'), findsOneWidget);
     expect(find.text('21.990.000 ₫'), findsOneWidget);
     expect(find.text('28.990.000 ₫'), findsOneWidget);
@@ -244,11 +247,27 @@ void main() {
     expect(find.byType(SliverAppBar), findsOneWidget);
     expect(find.byType(PageView), findsOneWidget);
     expect(find.text('Mặt trước OLED 120Hz'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp01_overview.jpg')),
+      findsOneWidget,
+    );
 
-    // Vuốt ngang PageView sang slide thứ 2
+    // Vuốt ngang PageView sang slide thứ 2 và thứ 3
     await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('Cụm 3 Camera 48MP'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp01_camera.jpg')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Sạc nhanh USB-C'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp01_usbc.jpg')),
+      findsOneWidget,
+    );
 
     // Cuộn SliverAppBar xuống và bấm Xem thêm để mở rộng mô tả dài
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
@@ -386,5 +405,174 @@ void main() {
     await tester.tap(find.text('Đăng xuất'));
     await tester.pumpAndSettle();
     expect(find.text('Khách mua sắm'), findsOneWidget);
+  });
+
+  testWidgets(
+      'HomePromoCarousel hiển thị trên Trang chủ và nhấn slide lọc đúng danh mục',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+
+    expect(find.byType(HomePromoCarousel), findsOneWidget);
+    expect(find.text('FLASH SALE -24%'), findsWidgets);
+
+    await tester.tap(find.text('FLASH SALE -24%').first);
+    await tester.pumpAndSettle();
+
+    final IndexedStack stack =
+        tester.widget<IndexedStack>(find.byType(IndexedStack));
+    expect(stack.index, 1);
+    final FilterChip laptopChip =
+        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Laptop'));
+    expect(laptopChip.selected, isTrue);
+  });
+
+  testWidgets(
+      'ResponsiveCenter giữ nội dung không kéo giãn quá maxWidth trên màn hình rộng',
+      (WidgetTester tester) async {
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1440, 900);
+
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    expect(
+      tester.getSize(find.byType(IndexedStack)).width,
+      lessThanOrEqualTo(AppSizes.maxContentWidth),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const MaterialApp(home: SettingsScreen()));
+    expect(
+      tester.getSize(find.byType(ListView)).width,
+      lessThanOrEqualTo(AppSizes.maxCompactWidth),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'SnackBar Xem giỏ vẫn mở được CartScreen an toàn sau khi Back khỏi chi tiết sản phẩm',
+      (WidgetTester tester) async {
+    CartStore.instance.clear();
+    addTearDown(CartStore.instance.clear);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ProductDetailScreen(product: MockProducts.all.first),
+                  ),
+                ),
+                child: const Text('Mở chi tiết'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Mở chi tiết'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Thêm vào giỏ'));
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Quay lại'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductDetailScreen), findsNothing);
+
+    await tester.tap(find.text('Xem giỏ'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CartScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Laptop UltraBook Pro (sp-02) hiển thị đủ 3 ảnh thật trong bộ sưu tập chi tiết',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: ProductDetailScreen(product: MockProducts.all[1])),
+    );
+
+    expect(find.text('Thiết kế nhôm nguyên khối'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp02_overview.jpg')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Màn hình IPS 240Hz'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp02_screen.jpg')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Bàn phím hành trình sâu'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp02_keyboard.jpg')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'Tai nghe Studio ANC (sp-03) hiển thị đủ 3 ảnh thật trong bộ sưu tập chi tiết',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: ProductDetailScreen(product: MockProducts.all[2])),
+    );
+
+    expect(find.text('Tai nghe Studio ANC'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp03_overview.webp')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Đệm tai chống ồn ANC'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp03_eartips.webp')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Hộp sạc du lịch gọn nhẹ'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp03_case.webp')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets(
+      'Đồng hồ thông minh Sport Watch S3 (sp-04) hiển thị đủ 2 ảnh thật trong bộ sưu tập chi tiết',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: ProductDetailScreen(product: MockProducts.all[3])),
+    );
+
+    expect(find.text('Mặt kính Sapphire'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp04_overview.webp')),
+      findsOneWidget,
+    );
+
+    await tester.fling(find.byType(PageView), const Offset(-500, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Theo dõi sức khỏe 24/7'), findsOneWidget);
+    expect(
+      find.image(const AssetImage('assets/products/sp04_health.webp')),
+      findsOneWidget,
+    );
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/widgets/responsive_center.dart';
 
 /// Bảng tổng kết tiền cố định dưới đáy màn hình Giỏ hàng (GD 8).
 class CartSummaryBar extends StatelessWidget {
@@ -36,36 +37,39 @@ class CartSummaryBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSizes.paddingM),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _SummaryRow(
-                label: 'Tạm tính',
-                value: CurrencyFormatter.formatVnd(subtotal),
-              ),
-              const SizedBox(height: AppSizes.paddingXS),
-              _SummaryRow(
-                label: 'Phí vận chuyển',
-                value: shippingFee == 0
-                    ? 'Miễn phí'
-                    : CurrencyFormatter.formatVnd(shippingFee),
-                valueColor: shippingFee == 0 ? AppColors.success : null,
-              ),
-              if (amountToFreeShipping > 0) _FreeShipHint(amount: amountToFreeShipping),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSizes.paddingS),
-                child: Divider(height: 1, color: AppColors.divider),
-              ),
-              _SummaryRow(
-                label: 'Tổng cộng',
-                value: CurrencyFormatter.formatVnd(total),
-                isTotal: true,
-              ),
-              const SizedBox(height: AppSizes.paddingS),
-              _CheckoutButton(onPressed: onCheckout),
-            ],
+        child: ResponsiveCenter(
+          maxWidth: AppSizes.maxCompactWidth,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSizes.paddingM),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SummaryRow(
+                  label: 'Tạm tính',
+                  value: CurrencyFormatter.formatVnd(subtotal),
+                ),
+                const SizedBox(height: AppSizes.paddingXS),
+                _SummaryRow(
+                  label: 'Phí vận chuyển',
+                  value: shippingFee == 0
+                      ? 'Miễn phí'
+                      : CurrencyFormatter.formatVnd(shippingFee),
+                  valueColor: shippingFee == 0 ? AppColors.success : null,
+                ),
+                if (amountToFreeShipping > 0) _FreeShipHint(amount: amountToFreeShipping),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSizes.paddingS),
+                  child: Divider(height: 1, color: AppColors.divider),
+                ),
+                _SummaryRow(
+                  label: 'Tổng cộng',
+                  value: CurrencyFormatter.formatVnd(total),
+                  isTotal: true,
+                ),
+                const SizedBox(height: AppSizes.paddingS),
+                _CheckoutButton(onPressed: onCheckout),
+              ],
+            ),
           ),
         ),
       ),

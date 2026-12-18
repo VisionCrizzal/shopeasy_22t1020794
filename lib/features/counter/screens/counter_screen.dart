@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/responsive_center.dart';
 
 class CounterScreen extends StatefulWidget {
   const CounterScreen({super.key});
@@ -80,8 +81,10 @@ class _CounterScreenState extends State<CounterScreen> {
           ],
         ),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSizes.paddingL),
+          child: ResponsiveCenter(
+            maxWidth: AppSizes.maxCompactWidth,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSizes.paddingL),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -230,6 +233,7 @@ class _CounterScreenState extends State<CounterScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

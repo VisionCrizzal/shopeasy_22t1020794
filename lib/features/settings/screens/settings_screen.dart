@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../auth/models/mock_auth_store.dart';
 import '../../auth/screens/login_screen.dart';
 
@@ -174,7 +175,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         appBar: AppBar(
           title: const Text('Cài đặt'),
         ),
-        body: ListView(
+        body: ResponsiveCenter(
+          maxWidth: AppSizes.maxCompactWidth,
+          child: ListView(
           padding: const EdgeInsets.all(AppSizes.paddingM),
           children: [
             // 1. Tiêu đề nhóm 1 chữ in hoa nhỏ màu xám: TÀI KHOẢN
@@ -419,6 +422,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

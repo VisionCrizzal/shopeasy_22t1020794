@@ -15,6 +15,8 @@ void openCartScreen(BuildContext context) {
 void addToCartWithFeedback(BuildContext context, Product product) {
   CartStore.instance.addProduct(product);
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  // Giữ NavigatorState trước khi hiện SnackBar để tránh lỗi nếu user Back trước khi bấm "Xem giỏ".
+  final NavigatorState navigator = Navigator.of(context);
   messenger.clearSnackBars();
   messenger.showSnackBar(
     SnackBar(
@@ -24,7 +26,12 @@ void addToCartWithFeedback(BuildContext context, Product product) {
       action: SnackBarAction(
         label: 'Xem giỏ',
         textColor: Colors.white,
-        onPressed: () => openCartScreen(context),
+        onPressed: () {
+          if (!navigator.mounted) return;
+          navigator.push(
+            MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+          );
+        },
       ),
     ),
   );

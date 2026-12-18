@@ -6,11 +6,15 @@ class ProductVisualSlide {
   final String label;
   final IconData icon;
   final Color tint;
+  final String? imagePath;
+  final BoxFit imageFit;
 
   const ProductVisualSlide({
     required this.label,
     required this.icon,
     required this.tint,
+    this.imagePath,
+    this.imageFit = BoxFit.contain,
   });
 }
 

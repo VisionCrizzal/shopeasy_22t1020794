@@ -3,13 +3,15 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../models/product.dart';
 
-/// Khung minh họa sản phẩm hoạt động 100% offline theo bảng màu & icon đặc trưng.
+/// Khung minh họa sản phẩm hỗ trợ ảnh asset thật hoặc fallback vector offline.
 class ProductVisual extends StatelessWidget {
   final IconData icon;
   final Color accentColor;
   final double iconSize;
   final String? slideLabel;
   final String? heroTag;
+  final String? imagePath;
+  final BoxFit imageFit;
 
   const ProductVisual({
     super.key,
@@ -18,6 +20,8 @@ class ProductVisual extends StatelessWidget {
     this.iconSize = 52,
     this.slideLabel,
     this.heroTag,
+    this.imagePath,
+    this.imageFit = BoxFit.contain,
   });
 
   factory ProductVisual.fromProduct(
@@ -41,10 +45,63 @@ class ProductVisual extends StatelessWidget {
       iconSize: iconSize,
       slideLabel: showSlideLabel ? slide.label : null,
       heroTag: heroTag,
+      imagePath: slide.imagePath,
+      imageFit: slide.imageFit,
     );
   }
 
-  Widget _buildArtwork() {
+  Widget _buildSlideBadge(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSizes.paddingS,
+        vertical: AppSizes.paddingXS,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(AppSizes.radiusL),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textPrimary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPhotoArtwork(String path) {
+    return ColoredBox(
+      color: Colors.white,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            path,
+            fit: imageFit,
+            errorBuilder: (_, _, _) => _buildFallbackArtwork(),
+          ),
+          if (slideLabel != null)
+            Positioned(
+              bottom: 34,
+              left: 0,
+              right: 0,
+              child: Center(child: _buildSlideBadge(slideLabel!)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFallbackArtwork() {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -67,24 +124,7 @@ class ProductVisual extends StatelessWidget {
             ),
             if (slideLabel != null) ...[
               const SizedBox(height: AppSizes.paddingS),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSizes.paddingS,
-                  vertical: AppSizes.paddingXS,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(AppSizes.radiusL),
-                ),
-                child: Text(
-                  slideLabel!,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
+              _buildSlideBadge(slideLabel!),
             ],
           ],
         ),
@@ -94,7 +134,9 @@ class ProductVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget artwork = _buildArtwork();
+    final Widget artwork = imagePath != null
+        ? _buildPhotoArtwork(imagePath!)
+        : _buildFallbackArtwork();
     if (heroTag == null) return artwork;
     return Hero(tag: heroTag!, child: artwork);
   }

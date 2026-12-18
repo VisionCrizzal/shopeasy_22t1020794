@@ -4,6 +4,7 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cart_feedback.dart';
 import '../../../core/widgets/cart_badge_button.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../cart/models/cart_store.dart';
 import '../widgets/product_catalog_view.dart';
 import '../widgets/shop_account_and_favorites.dart';
@@ -59,7 +60,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
             ),
           ],
         ),
-        body: IndexedStack(
+        body: ResponsiveCenter(
+          child: IndexedStack(
           index: _selectedTab,
           children: [
             ProductCatalogView(
@@ -73,6 +75,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
             ),
             const ShopAccountView(),
           ],
+        ),
         ),
         bottomNavigationBar: _CatalogNavigationBar(
           selectedIndex: _selectedTab,

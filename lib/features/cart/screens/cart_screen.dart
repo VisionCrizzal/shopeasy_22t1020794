@@ -4,6 +4,7 @@ import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/widgets/empty_state_widget.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../product/screens/product_detail_screen.dart';
 import '../../product/screens/product_list_screen.dart';
 import '../models/cart_item.dart';
@@ -122,31 +123,34 @@ class _CartFilledBody extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(AppSizes.paddingM),
-            itemCount: store.items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSizes.paddingS),
-            itemBuilder: (BuildContext context, int index) {
-              final CartItem item = store.items[index];
-              return CartItemTile(
-                item: item,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ProductDetailScreen(product: item.product),
+          child: ResponsiveCenter(
+            maxWidth: AppSizes.maxCompactWidth,
+            child: ListView.separated(
+              padding: const EdgeInsets.all(AppSizes.paddingM),
+              itemCount: store.items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSizes.paddingS),
+              itemBuilder: (BuildContext context, int index) {
+                final CartItem item = store.items[index];
+                return CartItemTile(
+                  item: item,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ProductDetailScreen(product: item.product),
+                    ),
                   ),
-                ),
-                onIncrement: () => store.increment(item.product.id),
-                onDecrement: () {
-                  final RemovedCartEntry? removed = store.decrement(item.product.id);
-                  if (removed != null) onRemoved(removed);
-                },
-                onDismissed: () {
-                  final RemovedCartEntry? removed =
-                      store.removeByProductId(item.product.id);
-                  if (removed != null) onRemoved(removed);
-                },
-              );
-            },
+                  onIncrement: () => store.increment(item.product.id),
+                  onDecrement: () {
+                    final RemovedCartEntry? removed = store.decrement(item.product.id);
+                    if (removed != null) onRemoved(removed);
+                  },
+                  onDismissed: () {
+                    final RemovedCartEntry? removed =
+                        store.removeByProductId(item.product.id);
+                    if (removed != null) onRemoved(removed);
+                  },
+                );
+              },
+            ),
           ),
         ),
         CartSummaryBar(

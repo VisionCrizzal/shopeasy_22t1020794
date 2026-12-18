@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'bai_tap_1/bai_tap_1_page.dart';
 import 'bai_tap_2/bai_tap_2_page.dart';
 import 'bai_tap_2_1/bai_tap_2_1_page.dart';
+import 'core/constants/app_sizes.dart';
 import 'core/widgets/color_palette_page.dart';
+import 'core/widgets/responsive_center.dart';
 import 'features/counter/screens/counter_screen.dart';
 import 'features/splash/screens/splash_screen.dart';
 
@@ -16,7 +18,9 @@ class MenuPage extends StatelessWidget {
         title: const Text('Ứng Dụng Di Động - Flutter'),
         centerTitle: true,
       ),
-      body: ListView(
+      body: ResponsiveCenter(
+        maxWidth: AppSizes.maxCompactWidth,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           // Thẻ thông tin sinh viên
@@ -178,6 +182,7 @@ class MenuPage extends StatelessWidget {
             destination: const BaiTap21Page(),
           ),
         ],
+      ),
       ),
     );
   }

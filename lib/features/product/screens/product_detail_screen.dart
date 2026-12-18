@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/cart_feedback.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../cart/models/cart_store.dart';
 import '../constants/product_dimens.dart';
 import '../models/favorite_store.dart';
@@ -48,25 +49,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       data: AppTheme.lightTheme,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: CustomScrollView(
-          slivers: [
-            _ProductSliverHeader(
-              product: widget.product,
-              heroTag: widget.heroTag,
-              pageController: _pageController,
-              currentSlide: _currentSlide,
-              onPageChanged: (int page) => setState(() => _currentSlide = page),
-            ),
-            SliverToBoxAdapter(
-              child: _ProductDetailContent(
+        body: ResponsiveCenter(
+          child: CustomScrollView(
+            slivers: [
+              _ProductSliverHeader(
                 product: widget.product,
-                isExpanded: _isDescriptionExpanded,
-                onToggleExpand: () => setState(
-                  () => _isDescriptionExpanded = !_isDescriptionExpanded,
+                heroTag: widget.heroTag,
+                pageController: _pageController,
+                currentSlide: _currentSlide,
+                onPageChanged: (int page) => setState(() => _currentSlide = page),
+              ),
+              SliverToBoxAdapter(
+                child: _ProductDetailContent(
+                  product: widget.product,
+                  isExpanded: _isDescriptionExpanded,
+                  onToggleExpand: () => setState(
+                    () => _isDescriptionExpanded = !_isDescriptionExpanded,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         bottomNavigationBar: _DetailBottomBar(
           onAddToCart: () => addToCartWithFeedback(context, widget.product),
@@ -441,44 +444,46 @@ class _DetailBottomBar extends StatelessWidget {
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSizes.paddingM,
-            vertical: AppSizes.paddingS,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onAddToCart,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    side: const BorderSide(color: AppColors.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSizes.radiusM),
+        child: ResponsiveCenter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSizes.paddingM,
+              vertical: AppSizes.paddingS,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: onAddToCart,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      side: const BorderSide(color: AppColors.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+                      ),
                     ),
-                  ),
-                  child: const Text('Thêm vào giỏ'),
-                ),
-              ),
-              const SizedBox(width: AppSizes.paddingM),
-              Expanded(
-                child: FilledButton(
-                  onPressed: onBuyNow,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.secondary,
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSizes.radiusM),
-                    ),
-                  ),
-                  child: const Text(
-                    'Mua ngay',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    child: const Text('Thêm vào giỏ'),
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSizes.paddingM),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onBuyNow,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.secondary,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppSizes.radiusM),
+                      ),
+                    ),
+                    child: const Text(
+                      'Mua ngay',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

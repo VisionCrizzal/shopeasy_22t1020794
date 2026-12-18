@@ -3,6 +3,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_sizes.dart';
 import '../../../core/utils/cart_feedback.dart';
 import '../../../core/widgets/empty_state_widget.dart';
+import '../../../core/widgets/responsive_center.dart';
 import '../../auth/models/mock_auth_store.dart';
 import '../../auth/screens/login_screen.dart';
 import '../../auth/screens/register_screen.dart';
@@ -60,13 +61,16 @@ class ShopAccountView extends StatelessWidget {
     return ValueListenableBuilder<MockAccount?>(
       valueListenable: MockAuthStore.currentAccount,
       builder: (BuildContext context, MockAccount? account, Widget? child) {
-        return ListView(
-          padding: const EdgeInsets.all(AppSizes.paddingM),
-          children: [
-            _AccountHeaderCard(account: account),
-            const SizedBox(height: AppSizes.paddingM),
-            _AccountShortcutsCard(account: account),
-          ],
+        return ResponsiveCenter(
+          maxWidth: AppSizes.maxCompactWidth,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSizes.paddingM),
+            children: [
+              _AccountHeaderCard(account: account),
+              const SizedBox(height: AppSizes.paddingM),
+              _AccountShortcutsCard(account: account),
+            ],
+          ),
         );
       },
     );
