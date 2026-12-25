@@ -1,11 +1,13 @@
-# ShopEasy - Dự án Thương mại Điện tử Flutter
+# Mobile Flutter Workspace — ShopEasy (Giữa kỳ) & Đồ án Cuối kỳ
 
-> **MSSV**: 22T1020794
+> **MSSV**: 22T1020794 — Nguyễn Ngọc Vĩ (Lớp K46D)
 > **Học phần**: Lập trình ứng dụng cho các thiết bị di động
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
-> **Trạng thái hiện tại**: Đã hoàn thiện Chương 3 + Thực hành dựng giao diện Chương 4 & 5 (`GD 1` Login, `GD 2` Register, Quên mật khẩu, `GD 4` Settings, `GD 5` ProductCard, `GD 6` Danh sách sản phẩm, `GD 7` Chi tiết sản phẩm, `GD 8` Giỏ hàng) dùng `ChangeNotifier` nội bộ (`flutter analyze` 0 lỗi, `flutter test` 10/10 PASS)
-> **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (kiểm tra giữa kỳ / cuối kỳ qua APK arm64-v8a)
-> **Cập nhật lần cuối**: 2026-11-13
+> **Trạng thái hiện tại**:
+> - **ShopEasy (`Shopeasy/`)**: Đã hoàn tất kiểm tra giữa kỳ (**7.5đ**, 2026-12-18) và đóng gói gọn vào thư mục project Flutter độc lập `Shopeasy/` (`flutter analyze` 0 lỗi, `flutter test` **18/18 PASS**).
+> - **Đồ án cuối kỳ (Thi 07/01/2027)**: Chuyển trọng tâm sang xây dựng **App Nghe Nhạc Offline** (dự án Flutter độc lập nằm song song với `Shopeasy/`, hỗ trợ Chrome Web & Android, nhúng 6–8 bài MP3 trong `assets/` + lưu playlist/yêu thích bằng `shared_preferences`, không phụ thuộc API).
+> **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (Android arm64-v8a)
+> **Cập nhật lần cuối**: 2026-12-25
 
 ---
 
@@ -117,50 +119,37 @@
 
 ## 📁 Cấu trúc dự án
 
-### Cấu trúc hiện tại (Kiến trúc đa module: Menu Hub + ShopEasy + Bài tập)
+### Cấu trúc hiện tại (Workspace đa project: `Shopeasy/` lưu trữ giữa kỳ + Dự án cuối kỳ độc lập)
 
-Để vừa làm các bài tập thực hành theo tuần (Labs), vừa duy trì phát triển dự án lớn **ShopEasy (60% điểm đồ án)** trên cùng một project gọn nhẹ, mã nguồn được chia tách độc lập:
+Từ phiên **2026-12-25**, toàn bộ mã nguồn và cấu hình Flutter của **ShopEasy + Bài tập Labs** đã được gom gọn vào thư mục con độc lập `Shopeasy/` ở gốc repository để sẵn sàng tạo project Flutter riêng cho **Đồ án cuối kỳ (App Nghe Nhạc Offline)** nằm song song bên cạnh:
 
 ```
-shopeasy_22t1020794/
+shopeasy_22t1020794/                  ← Repository gốc (Workspace)
+├── .gitignore                        ← Bỏ qua build/, .dart_tool/ cho mọi sub-project
 ├── .vscode/
-│   ├── launch.json               ← Cấu hình chạy thẳng Ungoogled Chromium
-│   └── settings.json             ← dart.env: CHROME_EXECUTABLE
-├── assets/
-│   └── wallpaper/                ← Thư viện ảnh wallpaper phục vụ bài tập
-├── lib/
-│   ├── main.dart                 ← Khởi chạy app, hỗ trợ kéo chuột web
-│   ├── menu_page.dart            ← Hub Menu trung tâm (thông tin SV + điều hướng)
-│   │
-│   ├── core/                     ← [SHOPEASY] Code dùng chung toàn ứng dụng (Slide Trang 57)
-│   │   ├── constants/            ← app_colors.dart, app_strings.dart, app_sizes.dart
-│   │   ├── theme/                ← app_theme.dart
-│   │   ├── utils/                ← Hàm tiện ích, extension methods
-│   │   └── widgets/              ← Widget tái sử dụng toàn app
-│   │
-│   ├── features/                 ← [SHOPEASY] Các tính năng riêng biệt (Slide Trang 57)
-│   │   ├── splash/screens/       ← splash_screen.dart (3 giai đoạn Interval)
-│   │   ├── counter/screens/      ← counter_screen.dart (BTVN Chương 3 - Bài 2)
-│   │   ├── home/                 ← Trang chủ ShopEasy
-│   │   │   ├── screens/          ← home_screen.dart
-│   │   │   └── widgets/
-│   │   ├── auth/                 ← Xác thực người dùng (GD 1, GD 2, Quên MK)
-│   │   │   ├── models/           ← mock_auth_store.dart (TK Admin ảo & đăng ký tạm)
-│   │   │   └── screens/          ← login_screen.dart, register_screen.dart, forgot_password_screen.dart
-│   │   ├── settings/screens/     ← settings_screen.dart (GD 4 - Cài đặt)
-│   │   ├── product/              ← constants, data, models (Product, FavoriteStore), widgets (ProductCard GD 5, ProductCatalogView), screens (ProductList GD 6, ProductDetail GD 7, Demo GD 5)
-│   │   └── cart/                 ← models (CartItem, CartStore), widgets (CartItemTile, CartSummaryBar), screens (CartScreen GD 8)
-│   │
-│   ├── bai_tap_1/                ← [BÀI TẬP 1] Giữ nguyên độc lập
-│   │   └── bai_tap_1_page.dart
-│   ├── bai_tap_2/                ← [BÀI TẬP 2] Giữ nguyên độc lập
-│   │   └── bai_tap_2_page.dart
-│   └── bai_tap_2_1/              ← [BÀI TẬP 2.1] Giữ nguyên độc lập
-│       └── bai_tap_2_1_page.dart
-├── test/
-├── pubspec.yaml                  ← carousel_slider ^5.1.2, assets/wallpaper/
-├── analysis_options.yaml         ← flutter_lints
-└── CLAUDE.md                     ← File tài liệu quy chuẩn dự án
+│   ├── launch.json                   ← Cấu hình chạy thẳng Ungoogled Chromium (cwd: Shopeasy)
+│   └── settings.json                 ← dart.env: CHROME_EXECUTABLE
+├── CLAUDE.md                         ← Tài liệu quy chuẩn & lịch sử workspace
+│
+├── Shopeasy/                         ← [ĐÃ LƯU TRỮ - GIỮA KỲ 7.5đ] Project Flutter độc lập
+│   ├── pubspec.yaml                  ← carousel_slider ^5.1.2, assets/wallpaper/, assets/products/
+│   ├── analysis_options.yaml         ← flutter_lints
+│   ├── android/, ios/, web/, macos/, linux/, windows/
+│   ├── assets/
+│   │   ├── products/                 ← 11 ảnh sản phẩm thật (sp01–sp04)
+│   │   └── wallpaper/                ← Ảnh wallpaper cho Bài tập 2 & HomePromoCarousel
+│   ├── lib/
+│   │   ├── main.dart                 ← Khởi chạy app, hỗ trợ kéo chuột web
+│   │   ├── menu_page.dart            ← Hub Menu trung tâm (thông tin SV + điều hướng)
+│   │   ├── core/                     ← constants/, theme/, utils/, widgets/ (ResponsiveCenter, EmptyState...)
+│   │   ├── features/                 ← splash/, counter/, home/, auth/, settings/, product/, cart/
+│   │   ├── bai_tap_1/                ← [BÀI TẬP 1] Oeschinen Lake
+│   │   ├── bai_tap_2/                ← [BÀI TẬP 2] Complicated Image Slider Demo
+│   │   └── bai_tap_2_1/              ← [BÀI TẬP 2.1] Custom Indicator Demo
+│   └── test/
+│       └── widget_test.dart          ← 18 widget tests PASS 100%
+│
+└── <music_player>/                   ← [ĐỒ ÁN CUỐI KỲ - SẮP KHỞI TẠO] App Nghe Nhạc Offline độc lập
 ```
 
 ### Cấu trúc chi tiết module ShopEasy (`lib/shopeasy/` - Khi hoàn thiện 10 chương)
@@ -296,33 +285,35 @@ AI Assistant ưu tiên vận dụng các bộ quy chuẩn kỹ năng (Skills) đ
 | `.gitignore` | Cấu hình chuẩn Flutter | Không thay đổi |
 | `android/`, `ios/` configs | Platform configs | Chỉ thay đổi khi thêm plugin native |
 
-### Code đã ổn định (Cập nhật theo chương)
+### Code đã ổn định (đã chuyển vào `Shopeasy/`)
 
 ```
+Thư mục gốc của ShopEasy hiện là Shopeasy/:
+
 Chương 3 (khi hoàn thành):
-  - [x] lib/core/constants/app_colors.dart (Slide Trang 59)
-  - [x] lib/core/constants/app_strings.dart
-  - [x] lib/core/constants/app_sizes.dart (Slide Trang 61)
-  - [x] lib/core/theme/app_theme.dart (Slide Trang 62)
-  - [x] lib/core/widgets/color_palette_page.dart (Slide Trang 60 - TH 20)
-  - [x] lib/features/splash/screens/splash_screen.dart (Slide Trang 63-65, 70)
-  - [x] lib/features/counter/screens/counter_screen.dart (Slide Trang 70 - BTVN Bài 2)
+  - [x] Shopeasy/lib/core/constants/app_colors.dart (Slide Trang 59)
+  - [x] Shopeasy/lib/core/constants/app_strings.dart
+  - [x] Shopeasy/lib/core/constants/app_sizes.dart (Slide Trang 61)
+  - [x] Shopeasy/lib/core/theme/app_theme.dart (Slide Trang 62)
+  - [x] Shopeasy/lib/core/widgets/color_palette_page.dart (Slide Trang 60 - TH 20)
+  - [x] Shopeasy/lib/core/widgets/responsive_center.dart
+  - [x] Shopeasy/lib/features/splash/screens/splash_screen.dart (Slide Trang 63-65, 70)
+  - [x] Shopeasy/lib/features/counter/screens/counter_screen.dart (Slide Trang 70 - BTVN Bài 2)
 
-Chương 4 & 5 (Thực hành dựng giao diện & Widget):
-  - [x] lib/features/auth/models/mock_auth_store.dart (TK Admin ảo: admin@shopeasy.vn / 12345678)
-  - [x] lib/features/auth/screens/login_screen.dart (Slide 5 - GD 1: Màn hình Đăng nhập)
-  - [x] lib/features/auth/screens/register_screen.dart (Slide 6 - GD 2: Màn hình Đăng ký)
-  - [x] lib/features/auth/screens/forgot_password_screen.dart (Màn hình Quên mật khẩu)
-  - [x] lib/features/settings/screens/settings_screen.dart (Slide 8 - GD 4: Màn hình Cài đặt)
-  - [x] lib/core/utils/currency_formatter.dart & cart_feedback.dart
-  - [x] lib/core/widgets/empty_state_widget.dart & cart_badge_button.dart
-  - [x] lib/features/product/models/product.dart & favorite_store.dart & data/mock_products.dart
-  - [x] lib/features/product/widgets/product_card.dart (Slide 9 - GD 5) & responsive_product_grid.dart & product_catalog_view.dart
-  - [x] lib/features/product/screens/product_list_screen.dart (Slide 11 - GD 6) & product_detail_screen.dart (Slide 12 - GD 7) & product_card_demo_screen.dart
-  - [x] lib/features/cart/models/cart_item.dart & cart_store.dart
-  - [x] lib/features/cart/widgets/cart_item_tile.dart & cart_summary_bar.dart & screens/cart_screen.dart (Slide 13 - GD 8)
-
-(Sẽ được cập nhật sau mỗi chương)
+Chương 4 & 5 (Thực hành dựng giao diện & Widget + Hoàn thiện giữa kỳ):
+  - [x] Shopeasy/lib/features/home/widgets/home_promo_carousel.dart
+  - [x] Shopeasy/lib/features/auth/models/mock_auth_store.dart (TK Admin ảo: admin@shopeasy.vn / 12345678)
+  - [x] Shopeasy/lib/features/auth/screens/login_screen.dart (Slide 5 - GD 1: Màn hình Đăng nhập)
+  - [x] Shopeasy/lib/features/auth/screens/register_screen.dart (Slide 6 - GD 2: Màn hình Đăng ký)
+  - [x] Shopeasy/lib/features/auth/screens/forgot_password_screen.dart (Màn hình Quên mật khẩu)
+  - [x] Shopeasy/lib/features/settings/screens/settings_screen.dart (Slide 8 - GD 4: Màn hình Cài đặt)
+  - [x] Shopeasy/lib/core/utils/currency_formatter.dart & cart_feedback.dart
+  - [x] Shopeasy/lib/core/widgets/empty_state_widget.dart & cart_badge_button.dart
+  - [x] Shopeasy/lib/features/product/models/product.dart & favorite_store.dart & data/mock_products.dart (ảnh thật sp01–sp04)
+  - [x] Shopeasy/lib/features/product/widgets/product_card.dart (Slide 9 - GD 5), product_visual.dart, responsive_product_grid.dart & product_catalog_view.dart
+  - [x] Shopeasy/lib/features/product/screens/product_list_screen.dart (Slide 11 - GD 6) & product_detail_screen.dart (Slide 12 - GD 7) & product_card_demo_screen.dart
+  - [x] Shopeasy/lib/features/cart/models/cart_item.dart & cart_store.dart
+  - [x] Shopeasy/lib/features/cart/widgets/cart_item_tile.dart & cart_summary_bar.dart & screens/cart_screen.dart (Slide 13 - GD 8)
 ```
 
 ---
@@ -453,9 +444,12 @@ Nội dung...
 | Local DB (dự kiến) | SQLite (Chương 9) |
 | Backend (dự kiến) | Firebase (Chương 10) |
 
-### Lệnh chạy và đóng gói ứng dụng
+### Lệnh chạy và đóng gói ứng dụng (trong thư mục `Shopeasy/`)
 
 ```bash
+# Chuyển vào project ShopEasy trước khi chạy các lệnh Flutter
+cd Shopeasy
+
 # 1. Chạy trên Chrome/Chromium (MẶC ĐỊNH - phát triển hàng ngày)
 flutter run -d chrome
 
@@ -471,9 +465,9 @@ adb install -r build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 # 5. Build Universal APK (Đa kiến trúc CPU, dùng nộp bài qua LMS/Google Classroom)
 flutter build apk --release
 
-# 6. Kiểm tra danh sách thiết bị kết nối
+# 6. Kiểm tra danh sách thiết bị kết nối & kiểm thử
 flutter devices
-adb devices
+flutter analyze && flutter test
 ```
 
 > **⚠️ Lưu ý web platform**: Một số tính năng native (camera, QR scan ở Chương 11) sẽ cần
@@ -508,7 +502,7 @@ dev_dependencies:
 
 > **Trạng thái**: ⏳ Đang ở giai đoạn dựng giao diện (theo chỉ đạo của giảng viên: *dựng xong toàn bộ giao diện trước, gắn API/Firebase sau*). Hiện tại đăng nhập qua `MockAuthStore` với tài khoản Admin ảo (`admin@shopeasy.vn` / `12345678` hoặc `admin` / `admin`).
 
-Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (Chương 10 hoặc khi giảng viên yêu cầu), nút **"Tiếp tục với Google"** trên [`lib/features/auth/screens/login_screen.dart`](lib/features/auth/screens/login_screen.dart) cùng luồng Đăng nhập / Đăng ký / Quên mật khẩu sẽ được nối với **Google Firebase Authentication** theo lộ trình:
+Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (Chương 10 hoặc khi giảng viên yêu cầu), nút **"Tiếp tục với Google"** trên [`Shopeasy/lib/features/auth/screens/login_screen.dart`](Shopeasy/lib/features/auth/screens/login_screen.dart) cùng luồng Đăng nhập / Đăng ký / Quên mật khẩu sẽ được nối với **Google Firebase Authentication** theo lộ trình:
 
 1. **Khởi tạo & Cấu hình Firebase Project (`flutterfire configure`)**:
    - Thêm dependencies: `firebase_core`, `firebase_auth`, `google_sign_in`.
@@ -653,8 +647,25 @@ Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (C
 3. Nâng cấp `HomeScreen`: thay lưới `_PreviewProductCard` bằng `ResponsiveProductGrid` dùng `ProductCard` (`GD 5`), đồng bộ danh mục nổi bật (`Điện thoại`, `Laptop`, `Phụ kiện`, `Đồng hồ`, `Âm thanh`) nhảy sang tab `Danh mục` (`ProductCatalogView` `GD 6`) lọc sẵn qua `ValueNotifier<String>`, và cập nhật `ShopAccountView` hiển thị trạng thái Khách / Tài khoản đang đăng nhập kèm nút Đăng nhập, Đăng ký, Đổi tài khoản và Đăng xuất.
 4. Bổ sung widget test cho `MenuPage` đã dọn và luồng tích hợp `HomeScreen` (bấm danh mục nhảy sang tab lọc sẵn, mở `ProductDetailScreen`, đăng nhập Admin từ tab `Cá nhân` quay lại `HomeScreen` hiển thị `Nguyễn Ngọc Vĩ (Admin)` và đăng xuất), đạt `flutter analyze` 0 lỗi và `flutter test` PASS 100%.
 
+### Session 12 - 2026-12-18
+
+**Bối cảnh**: Hoàn thiện các hạng mục nhẹ trước buổi kiểm tra giữa kỳ trên lớp (buổi học cuối trong lịch học phần).
+**Yêu cầu & Thực hiện**:
+1. Ẩn banner chào mừng ở Trang chủ ShopEasy, thêm `HomePromoCarousel` (`carousel_slider`) trượt ảnh khuyến mãi nhảy thẳng sang danh mục lọc tương ứng.
+2. Bổ sung `ResponsiveCenter` (`maxCompactWidth = 720`, `maxContentWidth = 1120`, `heightFactor: 1.0`) chống kéo giãn giao diện khi mở rộng trên trình duyệt Web/màn hình lớn; sửa an toàn điều hướng nút `"Xem giỏ"` trong `cart_feedback.dart`.
+3. Gắn ảnh thật cho 4 sản phẩm `sp-01` (3 ảnh), `sp-02` (3 ảnh), `sp-03` (3 ảnh), `sp-04` (2 ảnh) vào `assets/products/`, nâng cấp `ProductVisual` hỗ trợ `imagePath`/`imageFit` kèm fallback vector.
+4. Viết bổ sung test nâng tổng số lên **18/18 widget tests PASS**, `flutter analyze` 0 lỗi; hoàn tất kiểm tra giữa kỳ đạt **7.5/10đ**.
+
+### Session 13 - 2026-12-25
+
+**Bối cảnh**: Chuyển trọng tâm sang **Đồ án cuối kỳ** (ngày thi **07/01/2027**, học phần không học API) với đề tài **App Nghe Nhạc Offline** (nhúng 6–8 bài MP3 mẫu trong `assets/` + lưu playlist/yêu thích cục bộ bằng `shared_preferences`, chạy mượt trên cả Chrome Web & Android).
+**Yêu cầu & Thực hiện**:
+1. Tách riêng toàn bộ project Flutter cũ (`lib/`, `assets/`, `test/`, `android/`, `ios/`, `web/`, `macos/`, `linux/`, `windows/`, `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.metadata`, `README.md`) vào thư mục độc lập `Shopeasy/` ở gốc repo để chuẩn bị dựng project Flutter mới song song cho app nghe nhạc.
+2. Cập nhật `.gitignore` gốc cho cấu trúc đa project (`**/build/`, `**/coverage/`, `**/android/app/...`), giữ bản sao `.gitignore` độc lập trong `Shopeasy/`, và cập nhật `.vscode/launch.json` trỏ `"cwd": "Shopeasy"`.
+3. Xác minh lại `flutter analyze` (0 lỗi) và `flutter test` (**18/18 PASS**) bên trong `Shopeasy/`, đồng bộ lại `CLAUDE.md`, và commit + push lên GitHub.
+
 ---
 
-> 💡 **Lưu ý cho AI**: File này là nguồn truth duy nhất cho dự án ShopEasy.
+> 💡 **Lưu ý cho AI**: File này là nguồn truth duy nhất cho toàn bộ workspace (gồm `Shopeasy/` đã hoàn thành giữa kỳ và đồ án cuối kỳ App Nghe Nhạc Offline sắp triển khai).
 > Đọc kỹ trước khi làm bất cứ điều gì. Cập nhật sau mỗi phiên làm việc.
 > Khi không chắc chắn, HỎI user thay vì đoán.

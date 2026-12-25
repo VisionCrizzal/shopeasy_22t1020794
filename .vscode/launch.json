@@ -5,6 +5,8 @@
       "name": "ShopEasy (Chromium)",
       "request": "launch",
       "type": "dart",
+      "cwd": "Shopeasy",
+      "program": "lib/main.dart",
       "deviceId": "chrome",
       "env": {
         "CHROME_EXECUTABLE": "/Applications/Chromium.app/Contents/MacOS/Chromium"
