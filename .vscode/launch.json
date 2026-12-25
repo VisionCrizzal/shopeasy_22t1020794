@@ -2,12 +2,15 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "ShopEasy (Chromium)",
+      "name": "SoundRUBY (Chromium)",
       "request": "launch",
       "type": "dart",
-      "cwd": "Shopeasy",
-      "program": "lib/main.dart",
+      "cwd": "${workspaceFolder}/soundruby_22t1020794",
+      "program": "${workspaceFolder}/soundruby_22t1020794/lib/main.dart",
       "deviceId": "chrome",
+      "args": [
+        "--web-port=5050"
+      ],
       "env": {
         "CHROME_EXECUTABLE": "/Applications/Chromium.app/Contents/MacOS/Chromium"
       }

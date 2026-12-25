@@ -5,7 +5,7 @@
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
 > **Trạng thái hiện tại**:
 > - **ShopEasy (`Shopeasy/`)**: Đã hoàn tất kiểm tra giữa kỳ (**7.5đ**, 2026-12-18) và đóng gói gọn vào thư mục project Flutter độc lập `Shopeasy/` (`flutter analyze` 0 lỗi, `flutter test` **18/18 PASS**).
-> - **Đồ án cuối kỳ (Thi 07/01/2027)**: Chuyển trọng tâm sang xây dựng **App Nghe Nhạc Offline** (dự án Flutter độc lập nằm song song với `Shopeasy/`, hỗ trợ Chrome Web & Android, nhúng 6–8 bài MP3 trong `assets/` + lưu playlist/yêu thích bằng `shared_preferences`, không phụ thuộc API).
+> - **Đồ án cuối kỳ — SoundRUBY (`soundruby_22t1020794/`, Thi vấn đáp 07/01/2027)**: Đã hoàn thiện **App Nghe Nhạc Offline Hi-Res FLAC** (trọng tâm Android Pixel 7a, kèm chế độ tablet/web rộng trên Mac) cảm hứng BitSpring (`Albums`/`Artists`/`Tracks`/`Playlists`, Search, Sort, Shuffle, `Hi-res only`, Queue kéo thả + `Play Next`, `Add files`, Lyrics đồng bộ `.lrc`, Ambient Glow, `Audio Info`, Light Mode mặc định, Media Notification Android 14+ qua `just_audio_background`, xin quyền bộ nhớ + lưu đường dẫn file Android & `shared_preferences`); đã xác minh `flutter analyze` 0 lỗi, `flutter test` **17/17 PASS**, `flutter build web --release` PASS, và đã cài đủ Android NDK `28.2.13676358`.
 > **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (Android arm64-v8a)
 > **Cập nhật lần cuối**: 2026-12-25
 
@@ -127,7 +127,7 @@ Từ phiên **2026-12-25**, toàn bộ mã nguồn và cấu hình Flutter của
 shopeasy_22t1020794/                  ← Repository gốc (Workspace)
 ├── .gitignore                        ← Bỏ qua build/, .dart_tool/ cho mọi sub-project
 ├── .vscode/
-│   ├── launch.json                   ← Cấu hình chạy thẳng Ungoogled Chromium (cwd: Shopeasy)
+│   ├── launch.json                   ← Chạy thẳng SoundRUBY trên Ungoogled Chromium (--web-port=5050)
 │   └── settings.json                 ← dart.env: CHROME_EXECUTABLE
 ├── CLAUDE.md                         ← Tài liệu quy chuẩn & lịch sử workspace
 │
@@ -149,7 +149,14 @@ shopeasy_22t1020794/                  ← Repository gốc (Workspace)
 │   └── test/
 │       └── widget_test.dart          ← 18 widget tests PASS 100%
 │
-└── <music_player>/                   ← [ĐỒ ÁN CUỐI KỲ - SẮP KHỞI TẠO] App Nghe Nhạc Offline độc lập
+└── soundruby_22t1020794/             ← [ĐỒ ÁN CUỐI KỲ - SoundRUBY] App Nghe Nhạc Offline Hi-Res độc lập
+    ├── pubspec.yaml                  ← just_audio, just_audio_background, permission_handler, file_picker, audio_metadata_reader, shared_preferences, web
+    ├── assets/
+    │   ├── audio/                    ← ruby_midnight_demo.flac (24-bit/48 kHz) & ruby_midnight_demo.lrc
+    │   └── covers/                   ← ruby_midnight_cover.png
+    ├── lib/                          ← core/, models/, data/, services/, controllers/, screens/, widgets/
+    ├── test/widget_test.dart         ← 17 unit + widget tests PASS 100%
+    └── DEFENSE_CHEATSHEET.md         ← Bản đồ tra nhanh Chức năng -> File -> Hàm cho buổi vấn đáp 07/01/2027
 ```
 
 ### Cấu trúc chi tiết module ShopEasy (`lib/shopeasy/` - Khi hoàn thiện 10 chương)
@@ -437,7 +444,7 @@ Nội dung...
 | IDE | VS Code (với Antigravity add-on) |
 | **Thiết bị chạy (Dev)** | **Ungoogled Chromium / Chrome (web)** — tối ưu tài nguyên phát triển |
 | **Thiết bị chạy (Demo/Thi)** | **Google Pixel (Android 64-bit arm64-v8a)** — kiểm tra giữa kỳ & đồ án cuối kỳ |
-| Android Toolchain | Android SDK 36.0.0, Build-Tools 36.0.0, OpenJDK 25, Gradle 9.3.1 |
+| Android Toolchain | Android SDK 36.0.0, Build-Tools 36.0.0, NDK 28.2.13676358, OpenJDK 25, Gradle 9.3.1 |
 | State Management (dự kiến) | Provider / Riverpod (Chương 6) |
 | Routing (dự kiến) | GoRouter (Chương 7) |
 | HTTP Client (dự kiến) | Dio (Chương 8) |
@@ -658,11 +665,13 @@ Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (C
 
 ### Session 13 - 2026-12-25
 
-**Bối cảnh**: Chuyển trọng tâm sang **Đồ án cuối kỳ** (ngày thi **07/01/2027**, học phần không học API) với đề tài **App Nghe Nhạc Offline** (nhúng 6–8 bài MP3 mẫu trong `assets/` + lưu playlist/yêu thích cục bộ bằng `shared_preferences`, chạy mượt trên cả Chrome Web & Android).
+**Bối cảnh**: Chuyển trọng tâm sang **Đồ án cuối kỳ** (ngày thi **07/01/2027**, học phần không học API) với đề tài **SoundRUBY — App Nghe Nhạc Offline Hi-Res FLAC** lấy cảm hứng giao diện từ [BitSpring](https://github.com/crash2bash/bitspring).
 **Yêu cầu & Thực hiện**:
-1. Tách riêng toàn bộ project Flutter cũ (`lib/`, `assets/`, `test/`, `android/`, `ios/`, `web/`, `macos/`, `linux/`, `windows/`, `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.metadata`, `README.md`) vào thư mục độc lập `Shopeasy/` ở gốc repo để chuẩn bị dựng project Flutter mới song song cho app nghe nhạc.
-2. Cập nhật `.gitignore` gốc cho cấu trúc đa project (`**/build/`, `**/coverage/`, `**/android/app/...`), giữ bản sao `.gitignore` độc lập trong `Shopeasy/`, và cập nhật `.vscode/launch.json` trỏ `"cwd": "Shopeasy"`.
-3. Xác minh lại `flutter analyze` (0 lỗi) và `flutter test` (**18/18 PASS**) bên trong `Shopeasy/`, đồng bộ lại `CLAUDE.md`, và commit + push lên GitHub.
+1. Tách riêng toàn bộ project Flutter cũ vào thư mục độc lập `Shopeasy/` ở gốc repo, cập nhật `.gitignore`, `.vscode/launch.json`, `CLAUDE.md`, xác minh 18/18 tests PASS và push lên GitHub (`ce53c05`).
+2. Khởi tạo và xây dựng hoàn chỉnh project độc lập `soundruby_22t1020794/` (**SoundRUBY**) với 1 bài demo thật **FLAC 24-bit / 48 kHz** (`assets/audio/ruby_midnight_demo.flac`) kèm lời đồng bộ `.lrc` và bìa album (`assets/covers/ruby_midnight_cover.png`).
+3. Triển khai đủ bộ tính năng: 4 categories (`Albums`, `Artists`, `Tracks`, `Playlists`), chi tiết bộ sưu tập đồng bộ ngay trong `Library` (`CollectionDetailView`), `Search`, `Sort`, `Shuffle`, `Hi-res only`, lọc Tim, `Queue` kéo thả (`ReorderableListView`) + `Play Next` / `Add to Queue` + `Add files` (`file_picker` đọc tối đa 6 MB header/tag/cover FLAC thuần Dart), xin quyền bộ nhớ Android (`READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`) + lưu đường dẫn file đã import qua `SharedPreferences` (`loadSongsByPaths`, không copy cache), Media Notification & phát nền Android 14+ (`just_audio_background`), `WebHtml5AudioEngine` riêng trên Chrome Web khắc phục lỗi cache của `just_audio_web`, Lyrics `.lrc` đồng bộ (`Scrollable.ensureVisible`), nền ánh sáng động `Ambient Glow`, `Audio Info`, phím tắt Web/Mac, lưu cục bộ & nhớ bài nghe dở.
+4. Tinh chỉnh UX & tối ưu hiệu năng thực tế trên kho 44 bài FLAC Hi-Res: đặt Light Mode làm mặc định, bỏ Hẹn giờ & thanh Volume, tự ẩn logo `SoundRUBY` khi vào `Now Playing`, mở rộng khung Lyrics tự động trên Mobile, chuẩn hóa `showSoundRubySnackBar` (`persist: false` tự ẩn 3–4s + tự đẩy lên trên `MiniPlayerBar`), tách tiến độ phát sang `positionListenable` (`ValueNotifier`), thêm `cacheWidth`/`cacheHeight` + gộp chung `coverBytes` trùng album và cache bộ lọc trong `LibraryStore`, ghim `--web-port=5050` trong `.vscode/launch.json`.
+5. Cài đặt xong Android NDK `28.2.13676358` vào `/usr/local/share/android-commandlinetools` sẵn sàng build APK cho Pixel 7a; cập nhật `soundruby_22t1020794/DEFENSE_CHEATSHEET.md`, xác minh `flutter analyze` (0 lỗi), `flutter test` (**17/17 PASS**), và `flutter build web --release` (PASS).
 
 ---
 

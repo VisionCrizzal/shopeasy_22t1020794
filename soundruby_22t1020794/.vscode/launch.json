@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SoundRUBY (Chromium)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "args": [
+        "--web-port=5050"
+      ],
+      "env": {
+        "CHROME_EXECUTABLE": "/Applications/Chromium.app/Contents/MacOS/Chromium"
+      }
+    }
+  ]
+}
