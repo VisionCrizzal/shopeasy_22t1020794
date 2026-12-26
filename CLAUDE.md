@@ -5,9 +5,9 @@
 > **Giảng viên**: Nguyễn Dũng - Khoa CNTT, Trường ĐHKH, Đại học Huế
 > **Trạng thái hiện tại**:
 > - **ShopEasy (`Shopeasy/`)**: Đã hoàn tất kiểm tra giữa kỳ (**7.5đ**, 2026-12-18) và đóng gói gọn vào thư mục project Flutter độc lập `Shopeasy/` (`flutter analyze` 0 lỗi, `flutter test` **18/18 PASS**).
-> - **Đồ án cuối kỳ — SoundRUBY (`soundruby_22t1020794/`, Thi vấn đáp 07/01/2027)**: Đã hoàn thiện **App Nghe Nhạc Offline Hi-Res FLAC** (trọng tâm Android Pixel 7a, kèm chế độ tablet/web rộng trên Mac) cảm hứng BitSpring (`Albums`/`Artists`/`Tracks`/`Playlists`, Search, Sort, Shuffle, `Hi-res only`, Queue kéo thả + `Play Next`, `Add files`, Lyrics đồng bộ `.lrc`, Ambient Glow, `Audio Info`, Light Mode mặc định, Media Notification Android 14+ qua `just_audio_background`, xin quyền bộ nhớ + lưu đường dẫn file Android & `shared_preferences`); đã xác minh `flutter analyze` 0 lỗi, `flutter test` **17/17 PASS**, `flutter build web --release` PASS, và đã cài đủ Android NDK `28.2.13676358`.
+> - **Đồ án cuối kỳ — SoundRUBY (`soundruby_22t1020794/`, Thi vấn đáp 07/01/2027)**: Đã hoàn thiện **App Nghe Nhạc Offline Hi-Res FLAC** (trọng tâm Android Pixel 7a, kèm chế độ tablet/web rộng trên Mac) cảm hứng BitSpring (`Albums`/`Artists`/`Tracks`/`Playlists`, Search debounce, Sort, Shuffle, `Hi-res only`, Queue kéo thả + `Play Next`, `Add files`, Lyrics đồng bộ `.lrc`, Ambient Glow, `Audio Info`, Light Mode mặc định, bộ chuyển động mượt `motion_widgets.dart`, Media Notification Android 14+ qua `just_audio_background`, xin quyền bộ nhớ + lưu đường dẫn file Android & `shared_preferences`); đã xác minh `flutter analyze` 0 lỗi, `flutter test` **19/19 PASS**, `flutter build web --release` PASS, và đã cài đủ Android NDK `28.2.13676358` + Flutter Android artifacts.
 > **Chạy trên**: Ungoogled Chromium (web dev) & Google Pixel (Android arm64-v8a)
-> **Cập nhật lần cuối**: 2026-12-25
+> **Cập nhật lần cuối**: 2026-12-27
 
 ---
 
@@ -155,7 +155,7 @@ shopeasy_22t1020794/                  ← Repository gốc (Workspace)
     │   ├── audio/                    ← ruby_midnight_demo.flac (24-bit/48 kHz) & ruby_midnight_demo.lrc
     │   └── covers/                   ← ruby_midnight_cover.png
     ├── lib/                          ← core/, models/, data/, services/, controllers/, screens/, widgets/
-    ├── test/widget_test.dart         ← 17 unit + widget tests PASS 100%
+    ├── test/widget_test.dart         ← 19 unit + widget tests PASS 100%
     └── DEFENSE_CHEATSHEET.md         ← Bản đồ tra nhanh Chức năng -> File -> Hàm cho buổi vấn đáp 07/01/2027
 ```
 
@@ -672,6 +672,14 @@ Khi chuyển sang giai đoạn kết nối dữ liệu thực tế / Firebase (C
 3. Triển khai đủ bộ tính năng: 4 categories (`Albums`, `Artists`, `Tracks`, `Playlists`), chi tiết bộ sưu tập đồng bộ ngay trong `Library` (`CollectionDetailView`), `Search`, `Sort`, `Shuffle`, `Hi-res only`, lọc Tim, `Queue` kéo thả (`ReorderableListView`) + `Play Next` / `Add to Queue` + `Add files` (`file_picker` đọc tối đa 6 MB header/tag/cover FLAC thuần Dart), xin quyền bộ nhớ Android (`READ_MEDIA_AUDIO` / `READ_EXTERNAL_STORAGE`) + lưu đường dẫn file đã import qua `SharedPreferences` (`loadSongsByPaths`, không copy cache), Media Notification & phát nền Android 14+ (`just_audio_background`), `WebHtml5AudioEngine` riêng trên Chrome Web khắc phục lỗi cache của `just_audio_web`, Lyrics `.lrc` đồng bộ (`Scrollable.ensureVisible`), nền ánh sáng động `Ambient Glow`, `Audio Info`, phím tắt Web/Mac, lưu cục bộ & nhớ bài nghe dở.
 4. Tinh chỉnh UX & tối ưu hiệu năng thực tế trên kho 44 bài FLAC Hi-Res: đặt Light Mode làm mặc định, bỏ Hẹn giờ & thanh Volume, tự ẩn logo `SoundRUBY` khi vào `Now Playing`, mở rộng khung Lyrics tự động trên Mobile, chuẩn hóa `showSoundRubySnackBar` (`persist: false` tự ẩn 3–4s + tự đẩy lên trên `MiniPlayerBar`), tách tiến độ phát sang `positionListenable` (`ValueNotifier`), thêm `cacheWidth`/`cacheHeight` + gộp chung `coverBytes` trùng album và cache bộ lọc trong `LibraryStore`, ghim `--web-port=5050` trong `.vscode/launch.json`.
 5. Cài đặt xong Android NDK `28.2.13676358` vào `/usr/local/share/android-commandlinetools` sẵn sàng build APK cho Pixel 7a; cập nhật `soundruby_22t1020794/DEFENSE_CHEATSHEET.md`, xác minh `flutter analyze` (0 lỗi), `flutter test` (**17/17 PASS**), và `flutter build web --release` (PASS).
+
+### Session 14 - 2026-12-27
+
+**Bối cảnh**: Tối ưu sâu hiệu năng cho điện thoại Android (Pixel 7a) & Web và hoàn thiện hệ thống chuyển động tiết chế (*purposeful motion* theo `find-animation-opportunities`).
+**Yêu cầu & Thực hiện**:
+1. **Tối ưu hiệu năng 6 điểm**: Tách `ValueNotifier` riêng cho `themeModeListenable`, `ambientColorListenable`, `isImportingListenable`, `favoritesVersionListenable` + tách `ListenableBuilder` theo từng vùng & bọc `RepaintBoundary` trong `AppShell`; thêm `FlacHeaderParser.findMetadataEndOffset()` dừng đọc stream ngay cuối metadata FLAC + nạp song song theo lô 4 file trong `LocalFileImportService`; cache màu `Ambient Glow` theo `identityHashCode(coverBytes)`; cố định `itemExtent` + `cacheExtent` trên danh sách bài hát; debounce 120 ms ô Search và khóa `ImageCache` 80 MB trong `main.dart`.
+2. **Hoàn thiện 5 chuyển động có mục đích (`lib/core/widgets/motion_widgets.dart`)**: (1) Crossfade + Scale in `240ms` khi bật/tắt Lyrics trên Mobile, (2) Direction-aware slide + fade `220ms` khi vào/thoát `CollectionDetailView`, (3) Crossfade bìa album `220ms` & morph nút Play/Pause `160ms`, (4) Slide + Fade đối xứng mép đáy cho `MiniPlayerBar` (`AnimatedMiniPlayerSlot`), (5) Phản hồi bấm `PressableScale` `120ms` & nhịp nảy nhẹ `AnimatedFavoriteIconButton` — tất cả chỉ dùng `transform`/`opacity` và tự rút gọn khi bật `disableAnimations`.
+3. Xác minh `flutter analyze` (0 lỗi), `flutter test` (**19/19 PASS**), và `flutter build web --release` (PASS).
 
 ---
 

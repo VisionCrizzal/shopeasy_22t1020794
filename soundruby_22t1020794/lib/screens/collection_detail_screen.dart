@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../controllers/audio_player_controller.dart';
 import '../controllers/library_store.dart';
@@ -263,6 +264,8 @@ class CollectionDetailView extends StatelessWidget {
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(top: 4, bottom: 112),
+                  itemExtent: isWide ? 64 : 72,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(360),
                   itemCount: songs.length,
                   itemBuilder: (context, index) {
                     final song = songs[index];

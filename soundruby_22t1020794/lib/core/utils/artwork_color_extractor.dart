@@ -12,8 +12,10 @@ class ArtworkColorExtractor {
   ArtworkColorExtractor._();
 
   static final Map<String, Color> _cache = {};
+  static final Map<int, Color> _cacheByCoverIdentity = {};
 
-  /// Lấy màu glow từ cache hoặc giải mã ảnh nhẹ để tính màu trung bình có độ bão hòa.
+  /// Lấy màu glow từ cache (theo `cacheKey` hoặc tham chiếu `coverBytes` dùng chung của album)
+  /// hoặc giải mã ảnh nhẹ 24x24 để tính màu trung bình có độ bão hòa.
   static Future<Color> extractForSong({
     required String cacheKey,
     Uint8List? coverBytes,
@@ -21,6 +23,18 @@ class ArtworkColorExtractor {
   }) async {
     final cached = _cache[cacheKey];
     if (cached != null) return cached;
+
+    final coverIdentity =
+        (coverBytes != null && coverBytes.isNotEmpty)
+            ? identityHashCode(coverBytes)
+            : null;
+    if (coverIdentity != null) {
+      final sharedColor = _cacheByCoverIdentity[coverIdentity];
+      if (sharedColor != null) {
+        _cache[cacheKey] = sharedColor;
+        return sharedColor;
+      }
+    }
 
     try {
       Uint8List? bytes = coverBytes;
@@ -34,6 +48,9 @@ class ArtworkColorExtractor {
 
       final color = await _dominantColorFromBytes(bytes);
       _cache[cacheKey] = color;
+      if (coverIdentity != null) {
+        _cacheByCoverIdentity[coverIdentity] = color;
+      }
       return color;
     } catch (_) {
       return SoundRubyColors.rubySoft;

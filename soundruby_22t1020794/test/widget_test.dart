@@ -13,6 +13,7 @@ import 'package:soundruby_22t1020794/core/utils/duration_formatter.dart';
 import 'package:soundruby_22t1020794/core/utils/flac_header_parser.dart';
 import 'package:soundruby_22t1020794/core/utils/lrc_parser.dart';
 import 'package:soundruby_22t1020794/core/utils/soundruby_snackbar.dart';
+import 'package:soundruby_22t1020794/core/widgets/motion_widgets.dart';
 import 'package:soundruby_22t1020794/data/demo_song_catalog.dart';
 import 'package:soundruby_22t1020794/main.dart';
 import 'package:soundruby_22t1020794/models/lyric_line.dart';
@@ -1000,6 +1001,82 @@ void main() {
 
         expect(store2.allSongs.length, 2);
         expect(store2.findSongById('import:whatever:12345')?.title, 'Whatever Happens');
+      },
+    );
+
+    test(
+      'FlacHeaderParser.findMetadataEndOffset dừng đúng cuối metadata FLAC, không đọc thừa khung audio',
+      () {
+        final headerOnly = buildSyntheticFlacBytes();
+        // Gắn thêm 500 KB dữ liệu audio giả sau metadata
+        final withAudioPayload = Uint8List(headerOnly.length + 512 * 1024)
+          ..setRange(0, headerOnly.length, headerOnly);
+
+        expect(
+          FlacHeaderParser.findMetadataEndOffset(withAudioPayload),
+          headerOnly.length,
+        );
+        // Thiếu byte metadata cuối -> trả về null để tiếp tục đọc stream
+        expect(
+          FlacHeaderParser.findMetadataEndOffset(
+            Uint8List.sublistView(headerOnly, 0, headerOnly.length - 5),
+          ),
+          isNull,
+        );
+      },
+    );
+
+    testWidgets(
+      'Debounce 120ms ô Search, nút Tim & PressableScale phản hồi đúng và tôn trọng disableAnimations',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final store = LibraryStore(
+          storageService: FakeStorageService(),
+          initialSongs: [DemoSongCatalog.demoTrack, _sampleHiResTrack],
+        );
+        await store.initialize();
+        final controller = AudioPlayerController(
+          libraryStore: store,
+          engine: FakeAudioEngine(),
+        );
+        await controller.restoreLastPlayback();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(1280, 800),
+              disableAnimations: true,
+            ),
+            child: SoundRubyApp(libraryStore: store, audioController: controller),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Gõ vào ô Search -> trước 120ms chưa kích hoạt lọc thừa, sau 150ms lọc đúng 1 bài
+        await tester.enterText(find.byType(TextField).first, 'Superfly');
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(store.searchQuery, isEmpty);
+
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpAndSettle();
+        expect(store.searchQuery, 'Superfly');
+        expect(store.filteredTracks.length, 1);
+
+        // Thả tim trên TrackRowTile dùng AnimatedFavoriteIconButton
+        expect(find.byType(AnimatedFavoriteIconButton), findsWidgets);
+        await tester.tap(find.byType(AnimatedFavoriteIconButton).first);
+        await tester.pumpAndSettle();
+        expect(store.isFavorite(_sampleHiResTrack.id), isTrue);
+
+        // Chuyển sang Now Playing -> MiniPlayerBar unmount sạch qua AnimatedMiniPlayerSlot
+        await tester.tap(find.text('Now Playing'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MiniPlayerBar), findsNothing);
+        expect(find.byType(PressableScale), findsWidgets);
       },
     );
   });

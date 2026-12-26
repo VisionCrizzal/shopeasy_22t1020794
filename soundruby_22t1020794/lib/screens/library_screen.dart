@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../controllers/audio_player_controller.dart';
 import '../controllers/library_store.dart';
 import '../core/theme/soundruby_theme.dart';
 import '../core/utils/soundruby_snackbar.dart';
 import '../core/widgets/empty_state_view.dart';
+import '../core/widgets/motion_widgets.dart';
 import '../models/album_group.dart';
 import '../models/artist_group.dart';
 import '../models/playlist.dart';
@@ -39,17 +41,24 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen> {
   LibraryCollectionTarget? _openedCollection;
   LibraryCategory? _lastCategory;
+  bool _navigatingForward = true;
 
   LibraryStore get libraryStore => widget.libraryStore;
   AudioPlayerController get audioController => widget.audioController;
   VoidCallback get onAddFiles => widget.onAddFiles;
 
   void _openCollection(LibraryCollectionTarget target) {
-    setState(() => _openedCollection = target);
+    setState(() {
+      _navigatingForward = true;
+      _openedCollection = target;
+    });
   }
 
   void _closeCollection() {
-    setState(() => _openedCollection = null);
+    setState(() {
+      _navigatingForward = false;
+      _openedCollection = null;
+    });
   }
 
   @override
@@ -57,6 +66,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
     final currentCategory = libraryStore.selectedCategory;
     if (_lastCategory != null && _lastCategory != currentCategory) {
       _openedCollection = null;
+      _navigatingForward = false;
     }
     _lastCategory = currentCategory;
 
@@ -65,53 +75,84 @@ class _LibraryScreenState extends State<LibraryScreen> {
         final isWide = constraints.maxWidth >= 680;
         final tracks = libraryStore.filteredTracks;
         final opened = _openedCollection;
+        final reducedMotion = MediaQuery.disableAnimationsOf(context);
+        final activeKey = opened != null
+            ? ValueKey('collection_${opened.playlistId ?? opened.title}')
+            : const ValueKey('library_root');
 
         return Padding(
           padding: EdgeInsets.fromLTRB(isWide ? 18 : 12, 8, isWide ? 18 : 12, 0),
-          child: opened != null
-              ? CollectionDetailView(
-                  target: opened,
-                  libraryStore: libraryStore,
-                  audioController: audioController,
-                  isWide: isWide,
-                  onBack: _closeCollection,
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    StoragePermissionBanner(
-                      permissionState: libraryStore.permissionState,
-                      isScanning: libraryStore.isScanning,
-                      onRequestPermission: () =>
-                          libraryStore.requestStoragePermissionAndScan(),
-                      onOpenSettings: () => libraryStore.openDeviceAppSettings(),
+          // Chuyển cảnh có hướng (Direction-aware) khi đi vào / quay ra chi tiết Album, Artist, Playlist
+          child: AnimatedSwitcher(
+            duration: SoundRubyMotion.resolve(
+              context,
+              SoundRubyMotion.standard,
+            ),
+            switchInCurve: SoundRubyMotion.easeOut,
+            switchOutCurve: SoundRubyMotion.easeOut,
+            transitionBuilder: (child, animation) {
+              final fade = FadeTransition(opacity: animation, child: child);
+              if (reducedMotion) return fade;
+              final isIncoming = child.key == activeKey;
+              final dx = _navigatingForward
+                  ? (isIncoming ? 0.04 : -0.04)
+                  : (isIncoming ? -0.04 : 0.04);
+              final slide = Tween<Offset>(
+                begin: Offset(dx, 0),
+                end: Offset.zero,
+              ).animate(animation);
+              return SlideTransition(position: slide, child: fade);
+            },
+            child: opened != null
+                ? RepaintBoundary(
+                    key: activeKey,
+                    child: CollectionDetailView(
+                      target: opened,
+                      libraryStore: libraryStore,
+                      audioController: audioController,
+                      isWide: isWide,
+                      onBack: _closeCollection,
                     ),
-                    LibraryToolbar(
-                      store: libraryStore,
-                      trackCount: tracks.length,
-                      onShufflePressed: () {
-                        if (tracks.isEmpty) return;
-                        audioController.playQueue(tracks, shuffle: true);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    if (libraryStore.isScanning)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 10),
-                        child: LinearProgressIndicator(minHeight: 2),
+                  )
+                : Column(
+                    key: activeKey,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      StoragePermissionBanner(
+                        permissionState: libraryStore.permissionState,
+                        isScanning: libraryStore.isScanning,
+                        onRequestPermission: () =>
+                            libraryStore.requestStoragePermissionAndScan(),
+                        onOpenSettings: () =>
+                            libraryStore.openDeviceAppSettings(),
                       ),
-                    Expanded(
-                      child: switch (libraryStore.selectedCategory) {
-                        LibraryCategory.albums => _buildAlbumsTab(context),
-                        LibraryCategory.artists => _buildArtistsTab(context),
-                        LibraryCategory.tracks =>
-                          _buildTracksTab(context, tracks, isWide),
-                        LibraryCategory.playlists =>
-                          _buildPlaylistsTab(context),
-                      },
-                    ),
-                  ],
-                ),
+                      LibraryToolbar(
+                        store: libraryStore,
+                        trackCount: tracks.length,
+                        onShufflePressed: () {
+                          if (tracks.isEmpty) return;
+                          audioController.playQueue(tracks, shuffle: true);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      if (libraryStore.isScanning)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child: LinearProgressIndicator(minHeight: 2),
+                        ),
+                      Expanded(
+                        child: switch (libraryStore.selectedCategory) {
+                          LibraryCategory.albums => _buildAlbumsTab(context),
+                          LibraryCategory.artists => _buildArtistsTab(context),
+                          LibraryCategory.tracks =>
+                            _buildTracksTab(context, tracks, isWide),
+                          LibraryCategory.playlists =>
+                            _buildPlaylistsTab(context),
+                        },
+                      ),
+                    ],
+                  ),
+          ),
         );
       },
     );
@@ -145,6 +186,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.only(bottom: 112),
+            itemExtent: isWide ? 64 : 72,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(360),
             itemCount: tracks.length,
             itemBuilder: (context, index) {
               final song = tracks[index];

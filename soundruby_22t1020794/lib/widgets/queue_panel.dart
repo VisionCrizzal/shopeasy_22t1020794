@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../controllers/audio_player_controller.dart';
 import '../core/theme/soundruby_theme.dart';
@@ -74,6 +75,7 @@ class QueuePanel extends StatelessWidget {
                     horizontal: 8,
                     vertical: 8,
                   ),
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(320),
                   buildDefaultDragHandles: false,
                   itemCount: queue.length,
                   onReorderItem: controller.reorderQueue,

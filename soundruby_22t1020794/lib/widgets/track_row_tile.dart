@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/soundruby_theme.dart';
 import '../core/utils/duration_formatter.dart';
+import '../core/widgets/motion_widgets.dart';
 import '../models/song.dart';
 import 'song_artwork.dart';
 
@@ -256,14 +257,10 @@ class TrackRowTile extends StatelessWidget {
   }
 
   Widget _buildFavoriteButton() {
-    return IconButton(
-      tooltip: isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
+    return AnimatedFavoriteIconButton(
+      isFavorite: isFavorite,
+      iconSize: 19,
       constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-      icon: Icon(
-        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-        size: 19,
-        color: isFavorite ? SoundRubyColors.rubyGlow : null,
-      ),
       onPressed: onToggleFavorite,
     );
   }

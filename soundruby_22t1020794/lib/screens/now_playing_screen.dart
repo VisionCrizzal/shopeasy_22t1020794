@@ -6,6 +6,7 @@ import '../core/theme/soundruby_theme.dart';
 import '../core/utils/duration_formatter.dart';
 import '../core/utils/lrc_parser.dart';
 import '../core/widgets/empty_state_view.dart';
+import '../core/widgets/motion_widgets.dart';
 import '../models/lyric_line.dart';
 import '../models/song.dart';
 import '../widgets/audio_info_sheet.dart';
@@ -83,73 +84,89 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           );
         }
 
-        // Giao diện Mobile khi đang bật Lyrics:
-        // Khung Lyrics tự động mở rộng (Expanded), đẩy cụm điều khiển thu gọn xuống sát đáy.
-        if (_showLyricsOnMobile && constraints.maxHeight >= 460) {
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        key: const ValueKey('mobile_expanded_lyrics_box'),
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surface
-                              .withValues(alpha: 0.58),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .outline
-                                .withValues(alpha: 0.65),
+        // Giao diện Mobile: chuyển mượt Crossfade + Scale in giữa Bìa album và khung Lyrics mở rộng
+        final showExpandedLyrics =
+            _showLyricsOnMobile && constraints.maxHeight >= 460;
+        final reducedMotion = MediaQuery.disableAnimationsOf(context);
+
+        return AnimatedSwitcher(
+          duration: SoundRubyMotion.resolve(context, SoundRubyMotion.panel),
+          switchInCurve: SoundRubyMotion.easeOut,
+          switchOutCurve: SoundRubyMotion.easeOut,
+          transitionBuilder: (child, animation) {
+            final fade = FadeTransition(opacity: animation, child: child);
+            if (reducedMotion) return fade;
+            final scale = Tween<double>(begin: 0.97, end: 1.0).animate(animation);
+            return ScaleTransition(scale: scale, child: fade);
+          },
+          child: showExpandedLyrics
+              ? Center(
+                  key: const ValueKey('mobile_lyrics_mode'),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 500),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: RepaintBoundary(
+                              child: Container(
+                                key: const ValueKey('mobile_expanded_lyrics_box'),
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surface
+                                      .withValues(alpha: 0.58),
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .outline
+                                        .withValues(alpha: 0.65),
+                                  ),
+                                ),
+                                child: _SyncedLyricsHost(
+                                  lines: widget.audioController.currentLyrics,
+                                  positionListenable:
+                                      widget.audioController.positionListenable,
+                                  onSeek: widget.audioController.seek,
+                                  onImportLrc: widget.onAddFiles,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        child: _SyncedLyricsHost(
-                          lines: widget.audioController.currentLyrics,
-                          positionListenable:
-                              widget.audioController.positionListenable,
-                          onSeek: widget.audioController.seek,
-                          onImportLrc: widget.onAddFiles,
-                        ),
+                          const SizedBox(height: 12),
+                          _buildCompactBottomControls(context, song),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _buildCompactBottomControls(context, song),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Giao diện Mobile mặc định (hiển thị Bìa album lớn, căn cân đối theo chiều dọc)
-        return LayoutBuilder(
-          builder: (context, inner) {
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: (inner.maxHeight - 26).clamp(0.0, double.infinity),
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 460),
-                    child: _buildStandardPlayerColumn(
-                      context,
-                      song,
-                      showLyricsToggle: true,
-                    ),
                   ),
+                )
+              : LayoutBuilder(
+                  key: const ValueKey('mobile_artwork_mode'),
+                  builder: (context, inner) {
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (inner.maxHeight - 26)
+                              .clamp(0.0, double.infinity),
+                        ),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 460),
+                            child: _buildStandardPlayerColumn(
+                              context,
+                              song,
+                              showLyricsToggle: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ),
-            );
-          },
         );
       },
       ),
@@ -190,11 +207,13 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: _SyncedLyricsHost(
-              lines: widget.audioController.currentLyrics,
-              positionListenable: widget.audioController.positionListenable,
-              onSeek: widget.audioController.seek,
-              onImportLrc: widget.onAddFiles,
+            child: RepaintBoundary(
+              child: _SyncedLyricsHost(
+                lines: widget.audioController.currentLyrics,
+                positionListenable: widget.audioController.positionListenable,
+                onSeek: widget.audioController.seek,
+                onImportLrc: widget.onAddFiles,
+              ),
             ),
           ),
         ],
@@ -246,16 +265,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ],
               ),
             ),
-            IconButton(
-              tooltip: isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
+            AnimatedFavoriteIconButton(
+              isFavorite: isFavorite,
+              iconSize: 22,
               visualDensity: VisualDensity.compact,
-              icon: Icon(
-                isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: isFavorite ? SoundRubyColors.rubyGlow : null,
-                size: 22,
-              ),
               onPressed: () => widget.libraryStore.toggleFavorite(song.id),
             ),
           ],
@@ -305,15 +318,34 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: AnimatedScale(
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
+              duration: SoundRubyMotion.resolve(
+                context,
+                const Duration(milliseconds: 260),
+              ),
+              curve: SoundRubyMotion.easeOut,
               scale: controller.isPlaying ? 1.0 : 0.94,
-              child: SongArtwork(
-                coverBytes: song.coverBytes,
-                coverAssetPath: song.coverAssetPath,
-                size: MediaQuery.sizeOf(context).height < 850 ? 216 : 256,
-                borderRadius: 22,
-                isActive: controller.isPlaying,
+              child: AnimatedSwitcher(
+                duration: SoundRubyMotion.resolve(
+                  context,
+                  SoundRubyMotion.standard,
+                ),
+                switchInCurve: SoundRubyMotion.easeOut,
+                switchOutCurve: SoundRubyMotion.easeOut,
+                transitionBuilder: (child, animation) {
+                  final fade = FadeTransition(opacity: animation, child: child);
+                  if (MediaQuery.disableAnimationsOf(context)) return fade;
+                  final scale = Tween<double>(begin: 0.97, end: 1.0)
+                      .animate(animation);
+                  return ScaleTransition(scale: scale, child: fade);
+                },
+                child: SongArtwork(
+                  key: ValueKey('artwork_${song.id}'),
+                  coverBytes: song.coverBytes,
+                  coverAssetPath: song.coverAssetPath,
+                  size: MediaQuery.sizeOf(context).height < 850 ? 216 : 256,
+                  borderRadius: 22,
+                  isActive: controller.isPlaying,
+                ),
               ),
             ),
           ),
@@ -348,15 +380,9 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
                 ],
               ),
             ),
-            IconButton(
-              tooltip: isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
-              icon: Icon(
-                isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: isFavorite ? SoundRubyColors.rubyGlow : null,
-                size: 26,
-              ),
+            AnimatedFavoriteIconButton(
+              isFavorite: isFavorite,
+              iconSize: 26,
               onPressed: () => widget.libraryStore.toggleFavorite(song.id),
             ),
           ],
@@ -545,47 +571,65 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
           icon: const Icon(Icons.skip_previous_rounded),
           onPressed: controller.previousSong,
         ),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          width: playButtonSize,
-          height: playButtonSize,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                SoundRubyColors.rubyGlow,
-                SoundRubyColors.rubyPrimary,
+        PressableScale(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            width: playButtonSize,
+            height: playButtonSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  SoundRubyColors.rubyGlow,
+                  SoundRubyColors.rubyPrimary,
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: SoundRubyColors.rubyPrimary.withValues(alpha: 0.45),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
+                ),
               ],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: SoundRubyColors.rubyPrimary.withValues(alpha: 0.45),
-                blurRadius: 16,
-                offset: const Offset(0, 5),
+            child: IconButton(
+              tooltip: controller.isPlaying ? 'Tạm dừng' : 'Phát nhạc',
+              iconSize: playIconSize,
+              color: Colors.white,
+              icon: AnimatedSwitcher(
+                duration: SoundRubyMotion.resolve(context, SoundRubyMotion.fast),
+                switchInCurve: SoundRubyMotion.easeOut,
+                switchOutCurve: SoundRubyMotion.easeOut,
+                transitionBuilder: (child, animation) {
+                  final fade = FadeTransition(opacity: animation, child: child);
+                  if (MediaQuery.disableAnimationsOf(context)) return fade;
+                  final scale = Tween<double>(begin: 0.85, end: 1.0)
+                      .animate(animation);
+                  return ScaleTransition(scale: scale, child: fade);
+                },
+                child: controller.isLoading
+                    ? const SizedBox(
+                        key: ValueKey('play_loading'),
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        controller.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        key: ValueKey(
+                          controller.isPlaying ? 'icon_pause' : 'icon_play',
+                        ),
+                      ),
               ),
-            ],
-          ),
-          child: IconButton(
-            tooltip: controller.isPlaying ? 'Tạm dừng' : 'Phát nhạc',
-            iconSize: playIconSize,
-            color: Colors.white,
-            icon: controller.isLoading
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: Colors.white,
-                    ),
-                  )
-                : Icon(
-                    controller.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                  ),
-            onPressed: controller.togglePlayPause,
+              onPressed: controller.togglePlayPause,
+            ),
           ),
         ),
         IconButton(

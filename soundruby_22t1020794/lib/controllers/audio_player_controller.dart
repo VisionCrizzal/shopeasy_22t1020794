@@ -46,7 +46,9 @@ class AudioPlayerController extends ChangeNotifier {
   bool _shuffleEnabled = false;
   PlaybackRepeatMode _repeatMode = PlaybackRepeatMode.off;
 
-  Color _ambientColor = SoundRubyColors.rubySoft;
+  /// `ValueNotifier` riêng cho màu ánh sáng nền (`Ambient Glow`) để nền chỉ rebuild khi đổi màu bài hát.
+  final ValueNotifier<Color> ambientColorListenable =
+      ValueNotifier<Color>(SoundRubyColors.rubySoft);
   List<LyricLine> _currentLyrics = const [];
   String? _errorMessage;
 
@@ -73,7 +75,7 @@ class AudioPlayerController extends ChangeNotifier {
   Duration get duration => _duration;
   bool get shuffleEnabled => _shuffleEnabled;
   PlaybackRepeatMode get repeatMode => _repeatMode;
-  Color get ambientColor => _ambientColor;
+  Color get ambientColor => ambientColorListenable.value;
   List<LyricLine> get currentLyrics => _currentLyrics;
   String? get errorMessage => _errorMessage;
 
@@ -292,7 +294,7 @@ class AudioPlayerController extends ChangeNotifier {
     positionListenable.value = Duration.zero;
     _duration = Duration.zero;
     _currentLyrics = const [];
-    _ambientColor = SoundRubyColors.rubySoft;
+    ambientColorListenable.value = SoundRubyColors.rubySoft;
     await _engine.stop();
     notifyListeners();
     await _saveSnapshotNow();
@@ -498,9 +500,8 @@ class AudioPlayerController extends ChangeNotifier {
       coverAssetPath: song.coverAssetPath,
     );
     if (_disposed || currentSong?.id != song.id) return;
-    if (_ambientColor != color) {
-      _ambientColor = color;
-      notifyListeners();
+    if (ambientColorListenable.value != color) {
+      ambientColorListenable.value = color;
     }
   }
 
@@ -528,6 +529,7 @@ class AudioPlayerController extends ChangeNotifier {
     unawaited(_playSub?.cancel());
     unawaited(_completeSub?.cancel());
     positionListenable.dispose();
+    ambientColorListenable.dispose();
     unawaited(_engine.dispose());
     super.dispose();
   }

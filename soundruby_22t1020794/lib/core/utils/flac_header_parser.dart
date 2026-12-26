@@ -42,6 +42,27 @@ class FlacHeaderParser {
         bytes[3] == 0x43; // C
   }
 
+  /// Trả về tổng số byte từ đầu file cho tới hết khối metadata cuối cùng (`isLastBlock == true`),
+  /// hoặc `null` nếu dữ liệu hiện tại chưa đọc đủ hết phần header FLAC.
+  /// Dùng để dừng stream sớm thay vì đọc thừa hàng MB dữ liệu âm thanh khi import nhiều file FLAC.
+  static int? findMetadataEndOffset(Uint8List bytes) {
+    if (!isFlacBytes(bytes)) return null;
+    int offset = 4;
+    while (offset + 4 <= bytes.length) {
+      final headerByte = bytes[offset];
+      final isLastBlock = (headerByte & 0x80) != 0;
+      final blockLength =
+          (bytes[offset + 1] << 16) |
+          (bytes[offset + 2] << 8) |
+          bytes[offset + 3];
+      final nextOffset = offset + 4 + blockLength;
+      if (nextOffset > bytes.length) return null;
+      offset = nextOffset;
+      if (isLastBlock) return offset;
+    }
+    return null;
+  }
+
   /// Đọc thông số kỹ thuật (`sampleRate`, `bitDepth`, `duration`), thẻ Vorbis
   /// (`TITLE`, `ARTIST`, `ALBUM`, `LYRICS`) và ảnh bìa nhúng (`PICTURE`) từ [bytes].
   static FlacParsedInfo? parse(Uint8List bytes, {bool includePicture = true}) {

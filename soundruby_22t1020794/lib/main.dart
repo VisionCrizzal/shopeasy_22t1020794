@@ -13,6 +13,11 @@ import 'screens/app_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Giữ giới hạn bộ nhớ ảnh vừa đủ cho kho bìa album Hi-Res trên điện thoại Android & Web
+  PaintingBinding.instance.imageCache
+    ..maximumSize = 180
+    ..maximumSizeBytes = 80 << 20;
+
   // Khởi tạo Media Notification & phát nhạc chạy nền cho Android/mobile
   // (trên Chrome Web dùng WebHtml5AudioEngine trực tiếp kèm Web MediaSession API)
   if (!kIsWeb) {
@@ -54,9 +59,9 @@ class SoundRubyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: libraryStore,
-      builder: (context, _) {
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: libraryStore.themeModeListenable,
+      builder: (context, themeMode, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'SoundRUBY — Hi-Res Music Player',
@@ -70,7 +75,7 @@ class SoundRubyApp extends StatelessWidget {
           ),
           theme: SoundRubyTheme.lightTheme,
           darkTheme: SoundRubyTheme.darkTheme,
-          themeMode: libraryStore.themeMode,
+          themeMode: themeMode,
           home: AppShell(
             libraryStore: libraryStore,
             audioController: audioController,

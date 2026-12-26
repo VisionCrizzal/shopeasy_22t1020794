@@ -78,10 +78,18 @@ class LocalFileImportService {
       }
     }
 
+    // Xử lý song song theo lô 4 file để nạp nhanh hàng chục file FLAC Hi-Res mà không tăng đột biến RAM
+    const batchSize = 4;
     final songs = <Song>[];
-    for (final pf in audioFiles) {
-      final song = await _convertPlatformFileToSong(pf, lyricsMap);
-      songs.add(song);
+    for (int i = 0; i < audioFiles.length; i += batchSize) {
+      final end = (i + batchSize < audioFiles.length)
+          ? i + batchSize
+          : audioFiles.length;
+      final batch = audioFiles.sublist(i, end);
+      final converted = await Future.wait(
+        batch.map((pf) => _convertPlatformFileToSong(pf, lyricsMap)),
+      );
+      songs.addAll(converted);
     }
 
     return LocalImportResult(songs: songs, lyricsByBaseName: lyricsMap);
@@ -126,11 +134,12 @@ class LocalFileImportService {
     // 2. Với file FLAC trên Web (hoặc Android content:// URI), đọc header nhị phân trực tiếp từ đầu stream
     if (ext == 'flac' && (sampleRate == null || bitDepth == null || title == null)) {
       try {
-        // Chỉ đọc tối đa 6 MB đầu tiên chứa STREAMINFO + VORBIS_COMMENT + PICTURE
-        // giúp mở mượt cả file FLAC 24/192 nặng >100 MB mà không tốn RAM
+        // Dừng đọc ngay khi gặp cờ kết thúc metadata FLAC (`isLastBlock`),
+        // tối đa 6 MB để mở siêu nhanh & nhẹ RAM kể cả với kho 40+ file FLAC 24/192
         final headerBytes = await _readLeadingStreamBytes(
           pf,
           maxBytes: 6 * 1024 * 1024,
+          stopAtFlacMetadataEnd: true,
         );
         final flac = FlacHeaderParser.parse(headerBytes, includePicture: true);
         if (flac != null) {
@@ -173,9 +182,11 @@ class LocalFileImportService {
   }
 
   /// Đọc tối đa [maxBytes] byte đầu tiên từ stream để trích metadata an toàn cho file Hi-Res lớn.
+  /// Khi [stopAtFlacMetadataEnd] là `true`, sẽ ngắt stream ngay khi đọc đủ khối metadata cuối cùng của FLAC.
   Future<Uint8List> _readLeadingStreamBytes(
     PlatformFile pf, {
     required int maxBytes,
+    bool stopAtFlacMetadataEnd = false,
   }) async {
     final builder = BytesBuilder(copy: false);
     int collected = 0;
@@ -190,6 +201,20 @@ class LocalFileImportService {
           builder.add(Uint8List.sublistView(chunk, 0, remaining));
           collected += remaining;
           break;
+        }
+
+        if (stopAtFlacMetadataEnd && collected >= 42) {
+          final snapshot = builder.toBytes();
+          if (!FlacHeaderParser.isFlacBytes(snapshot)) {
+            return snapshot;
+          }
+          final metadataEnd = FlacHeaderParser.findMetadataEndOffset(snapshot);
+          if (metadataEnd != null) {
+            return Uint8List.sublistView(snapshot, 0, metadataEnd);
+          }
+          // Giữ lại dữ liệu đã gom tránh tốn thêm bản sao
+          builder.clear();
+          builder.add(snapshot);
         }
       }
     } catch (_) {

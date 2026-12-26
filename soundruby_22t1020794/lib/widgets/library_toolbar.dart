@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../controllers/library_store.dart';
@@ -24,6 +26,7 @@ class LibraryToolbar extends StatefulWidget {
 
 class _LibraryToolbarState extends State<LibraryToolbar> {
   late final TextEditingController _searchController;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -34,7 +37,8 @@ class _LibraryToolbarState extends State<LibraryToolbar> {
   @override
   void didUpdateWidget(covariant LibraryToolbar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_searchController.text != widget.store.searchQuery) {
+    final isDebouncing = _searchDebounce?.isActive ?? false;
+    if (!isDebouncing && _searchController.text != widget.store.searchQuery) {
       _searchController.text = widget.store.searchQuery;
       _searchController.selection = TextSelection.collapsed(
         offset: _searchController.text.length,
@@ -42,8 +46,22 @@ class _LibraryToolbarState extends State<LibraryToolbar> {
     }
   }
 
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    if (value.isEmpty) {
+      widget.store.setSearchQuery('');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) {
+        widget.store.setSearchQuery(value);
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -102,17 +120,19 @@ class _LibraryToolbarState extends State<LibraryToolbar> {
       height: 42,
       child: TextField(
         controller: _searchController,
-        onChanged: store.setSearchQuery,
+        onChanged: _onSearchChanged,
         style: theme.textTheme.bodyMedium,
         decoration: InputDecoration(
           hintText: 'Search',
           isDense: true,
           prefixIcon: const Icon(Icons.search_rounded, size: 19),
-          suffixIcon: store.searchQuery.isNotEmpty
+          suffixIcon: _searchController.text.isNotEmpty ||
+                  store.searchQuery.isNotEmpty
               ? IconButton(
                   tooltip: 'Xóa tìm kiếm',
                   icon: const Icon(Icons.close_rounded, size: 17),
                   onPressed: () {
+                    _searchDebounce?.cancel();
                     _searchController.clear();
                     store.setSearchQuery('');
                   },

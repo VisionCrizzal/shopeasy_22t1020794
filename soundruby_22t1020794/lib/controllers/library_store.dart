@@ -65,11 +65,16 @@ class LibraryStore extends ChangeNotifier {
   String _searchQuery = '';
   bool _hiResOnly = false;
   bool _favoritesOnly = false;
-  ThemeMode _themeMode = ThemeMode.light;
+  /// `ValueNotifier` riêng cho Dark/Light Theme để `MaterialApp` không phải rebuild mỗi khi gõ Search hoặc lọc bài.
+  final ValueNotifier<ThemeMode> themeModeListenable =
+      ValueNotifier<ThemeMode>(ThemeMode.light);
 
   StoragePermissionState _permissionState = StoragePermissionState.unknown;
   bool _isScanning = false;
-  bool _isImporting = false;
+  /// `ValueNotifier` riêng cho trạng thái nạp file (`Add files`) để `QueuePanel` & `AppBar` không rebuild khi gõ Search.
+  final ValueNotifier<bool> isImportingListenable = ValueNotifier<bool>(false);
+  /// Đếm số lần thay đổi trạng thái yêu thích để `NowPlayingScreen` chỉ cập nhật khi người dùng thả/bỏ tim.
+  final ValueNotifier<int> favoritesVersionListenable = ValueNotifier<int>(0);
   String? _statusMessage;
 
   String? _lastPlayedSongId;
@@ -141,11 +146,11 @@ class LibraryStore extends ChangeNotifier {
   String get searchQuery => _searchQuery;
   bool get hiResOnly => _hiResOnly;
   bool get favoritesOnly => _favoritesOnly;
-  ThemeMode get themeMode => _themeMode;
+  ThemeMode get themeMode => themeModeListenable.value;
 
   StoragePermissionState get permissionState => _permissionState;
   bool get isScanning => _isScanning;
-  bool get isImporting => _isImporting;
+  bool get isImporting => isImportingListenable.value;
   String? get statusMessage => _statusMessage;
 
   String? get lastPlayedSongId => _lastPlayedSongId;
@@ -362,7 +367,7 @@ class LibraryStore extends ChangeNotifier {
 
     final isDark = prefs.getBool(_kThemeKey);
     if (isDark != null) {
-      _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
+      themeModeListenable.value = isDark ? ThemeMode.dark : ThemeMode.light;
     }
 
     _lastPlayedSongId = prefs.getString(_kLastSongIdKey);
@@ -456,8 +461,8 @@ class LibraryStore extends ChangeNotifier {
 
   /// Mở hộp thoại chọn file nhạc FLAC/MP3 (và `.lrc`) từ Mac/Chrome hoặc Android.
   Future<int> importFilesFromDevice() async {
-    if (_isImporting) return 0;
-    _isImporting = true;
+    if (isImportingListenable.value) return 0;
+    isImportingListenable.value = true;
     notifyListeners();
 
     try {
@@ -487,7 +492,7 @@ class LibraryStore extends ChangeNotifier {
       }
       return added;
     } finally {
-      _isImporting = false;
+      isImportingListenable.value = false;
       _notifyChanged();
     }
   }
@@ -568,6 +573,7 @@ class LibraryStore extends ChangeNotifier {
     } else {
       _favoriteIds.add(songId);
     }
+    favoritesVersionListenable.value++;
     _notifyChanged();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_kFavoritesKey, _favoriteIds.toList());
@@ -675,8 +681,8 @@ class LibraryStore extends ChangeNotifier {
 
   Future<void> setDarkMode(bool enabled) async {
     final nextMode = enabled ? ThemeMode.dark : ThemeMode.light;
-    if (_themeMode == nextMode) return;
-    _themeMode = nextMode;
+    if (themeModeListenable.value == nextMode) return;
+    themeModeListenable.value = nextMode;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kThemeKey, enabled);
@@ -688,6 +694,7 @@ class LibraryStore extends ChangeNotifier {
     _recentIds.clear();
     _lastPlayedSongId = null;
     _lastPlayedPositionMs = 0;
+    favoritesVersionListenable.value++;
     _notifyChanged();
 
     final prefs = await SharedPreferences.getInstance();
@@ -710,5 +717,13 @@ class LibraryStore extends ChangeNotifier {
     final dot = fileName.lastIndexOf('.');
     final base = dot > 0 ? fileName.substring(0, dot) : fileName;
     return base.trim().toLowerCase();
+  }
+
+  @override
+  void dispose() {
+    themeModeListenable.dispose();
+    isImportingListenable.dispose();
+    favoritesVersionListenable.dispose();
+    super.dispose();
   }
 }

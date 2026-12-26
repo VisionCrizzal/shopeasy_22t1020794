@@ -5,6 +5,7 @@ import '../controllers/audio_player_controller.dart';
 import '../controllers/library_store.dart';
 import '../core/theme/soundruby_theme.dart';
 import '../core/utils/soundruby_snackbar.dart';
+import '../core/widgets/motion_widgets.dart';
 import '../widgets/mini_player_bar.dart';
 import '../widgets/queue_panel.dart';
 import 'library_screen.dart';
@@ -103,50 +104,47 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        widget.libraryStore,
-        widget.audioController,
-      ]),
-      builder: (context, _) {
-        final theme = Theme.of(context);
-        final isDark = theme.brightness == Brightness.dark;
-        final ambient = widget.audioController.ambientColor;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
-        return CallbackShortcuts(
-          bindings: <ShortcutActivator, VoidCallback>{
-            const SingleActivator(LogicalKeyboardKey.space): () {
-              if (!_isEditingText) {
-                widget.audioController.togglePlayPause();
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.arrowRight): () {
-              if (!_isEditingText) {
-                widget.audioController.seekBy(const Duration(seconds: 5));
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
-              if (!_isEditingText) {
-                widget.audioController.seekBy(const Duration(seconds: -5));
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true):
-                () {
-              if (!_isEditingText) {
-                widget.audioController.nextSong();
-              }
-            },
-            const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true):
-                () {
-              if (!_isEditingText) {
-                widget.audioController.previousSong();
-              }
-            },
-          },
-          child: Focus(
-            autofocus: true,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 550),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.space): () {
+          if (!_isEditingText) {
+            widget.audioController.togglePlayPause();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          if (!_isEditingText) {
+            widget.audioController.seekBy(const Duration(seconds: 5));
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          if (!_isEditingText) {
+            widget.audioController.seekBy(const Duration(seconds: -5));
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight, shift: true): () {
+          if (!_isEditingText) {
+            widget.audioController.nextSong();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft, shift: true): () {
+          if (!_isEditingText) {
+            widget.audioController.previousSong();
+          }
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        // Chỉ lớp nền Ambient Glow lắng nghe màu chủ đạo; phần nội dung con không bị rebuild khi đổi màu
+        child: ValueListenableBuilder<Color>(
+          valueListenable: widget.audioController.ambientColorListenable,
+          builder: (context, ambient, child) {
+            return AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? SoundRubyMotion.reduced
+                  : const Duration(milliseconds: 550),
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
                 gradient: RadialGradient(
@@ -163,9 +161,19 @@ class _AppShellState extends State<AppShell> {
                         ],
                 ),
               ),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isDesktop = constraints.maxWidth >= 900;
+              child: child,
+            );
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isDesktop = constraints.maxWidth >= 900;
+              final shell = isDesktop
+                  ? _buildDesktopShell(context)
+                  : _buildMobileShell(context);
+              // Chỉ cập nhật snackBarTheme.insetPadding khi trạng thái có bài của audioController đổi
+              return ListenableBuilder(
+                listenable: widget.audioController,
+                builder: (context, child) {
                   final hasMiniPlayer =
                       _selectedIndex != 0 && widget.audioController.hasTrack;
                   final elevateSnackBar =
@@ -173,12 +181,10 @@ class _AppShellState extends State<AppShell> {
                   final snackBarBottomInset = elevateSnackBar
                       ? (isDesktop ? 104.0 : 94.0)
                       : 14.0;
-                  final shell = isDesktop
-                      ? _buildDesktopShell(context)
-                      : _buildMobileShell(context);
+                  final currentTheme = Theme.of(context);
                   return Theme(
-                    data: theme.copyWith(
-                      snackBarTheme: theme.snackBarTheme.copyWith(
+                    data: currentTheme.copyWith(
+                      snackBarTheme: currentTheme.snackBarTheme.copyWith(
                         insetPadding: EdgeInsets.fromLTRB(
                           16,
                           0,
@@ -187,21 +193,21 @@ class _AppShellState extends State<AppShell> {
                         ),
                       ),
                     ),
-                    child: shell,
+                    child: child!,
                   );
                 },
-              ),
-            ),
+                child: shell,
+              );
+            },
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
   /// Bố cục Desktop/Chrome cảm hứng BitSpring (Top pill bar + Queue sidebar + Library + Floating Mini Player).
   Widget _buildDesktopShell(BuildContext context) {
     final theme = Theme.of(context);
-    final activeSong = widget.audioController.currentSong;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -234,43 +240,50 @@ class _AppShellState extends State<AppShell> {
                     onSelected: (i) => setState(() => _selectedIndex = i),
                   ),
                   const Spacer(),
-                  if (activeSong != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color:
-                              theme.colorScheme.outline.withValues(alpha: 0.7),
+                  ListenableBuilder(
+                    listenable: widget.audioController,
+                    builder: (context, _) {
+                      final activeSong = widget.audioController.currentSong;
+                      if (activeSong == null) return const SizedBox.shrink();
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: activeSong.isHiRes
-                                  ? SoundRubyColors.hiResGold
-                                  : SoundRubyColors.rubyGlow,
-                            ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface
+                              .withValues(alpha: 0.5),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: theme.colorScheme.outline
+                                .withValues(alpha: 0.7),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            activeSong.technicalSpecsLabel,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: activeSong.isHiRes
+                                    ? SoundRubyColors.hiResGold
+                                    : SoundRubyColors.rubyGlow,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
+                            const SizedBox(width: 8),
+                            Text(
+                              activeSong.technicalSpecsLabel,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(width: 10),
                   IconButton.outlined(
                     tooltip: 'Cài đặt',
@@ -281,7 +294,7 @@ class _AppShellState extends State<AppShell> {
               ),
             ),
 
-            // Phần thân chính + cột Queue bên trái
+            // Phần thân chính + cột Queue bên trái (cách ly RepaintBoundary & phạm vi lắng nghe riêng)
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -290,10 +303,18 @@ class _AppShellState extends State<AppShell> {
                     if (_selectedIndex != 2) ...[
                       SizedBox(
                         width: 268,
-                        child: QueuePanel(
-                          controller: widget.audioController,
-                          onAddFiles: _handleImportFiles,
-                          isImporting: widget.libraryStore.isImporting,
+                        child: RepaintBoundary(
+                          child: ListenableBuilder(
+                            listenable: Listenable.merge([
+                              widget.audioController,
+                              widget.libraryStore.isImportingListenable,
+                            ]),
+                            builder: (context, _) => QueuePanel(
+                              controller: widget.audioController,
+                              onAddFiles: _handleImportFiles,
+                              isImporting: widget.libraryStore.isImporting,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -304,19 +325,24 @@ class _AppShellState extends State<AppShell> {
                           Positioned.fill(
                             child: _buildCurrentTabBody(),
                           ),
-                          if (_selectedIndex != 0 &&
-                              widget.audioController.hasTrack)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              child: MiniPlayerBar(
-                                controller: widget.audioController,
-                                onTapOpenNowPlaying: () =>
-                                    setState(() => _selectedIndex = 0),
-                                onOpenQueue: _openQueueBottomSheet,
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: ListenableBuilder(
+                              listenable: widget.audioController,
+                              builder: (context, _) => AnimatedMiniPlayerSlot(
+                                visible: _selectedIndex != 0 &&
+                                    widget.audioController.hasTrack,
+                                child: MiniPlayerBar(
+                                  controller: widget.audioController,
+                                  onTapOpenNowPlaying: () =>
+                                      setState(() => _selectedIndex = 0),
+                                  onOpenQueue: _openQueueBottomSheet,
+                                ),
                               ),
                             ),
+                          ),
                         ],
                       ),
                     ),
@@ -354,18 +380,19 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
               actions: [
-                IconButton(
-                  tooltip: 'Add files (FLAC/MP3/.lrc)',
-                  icon: widget.libraryStore.isImporting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.add_circle_outline_rounded),
-                  onPressed: widget.libraryStore.isImporting
-                      ? null
-                      : _handleImportFiles,
+                ValueListenableBuilder<bool>(
+                  valueListenable: widget.libraryStore.isImportingListenable,
+                  builder: (context, isImporting, _) => IconButton(
+                    tooltip: 'Add files (FLAC/MP3/.lrc)',
+                    icon: isImporting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_circle_outline_rounded),
+                    onPressed: isImporting ? null : _handleImportFiles,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Hàng đợi phát',
@@ -377,17 +404,24 @@ class _AppShellState extends State<AppShell> {
       body: Stack(
         children: [
           Positioned.fill(child: _buildCurrentTabBody()),
-          if (_selectedIndex != 0 && widget.audioController.hasTrack)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: MiniPlayerBar(
-                controller: widget.audioController,
-                onTapOpenNowPlaying: () => setState(() => _selectedIndex = 0),
-                onOpenQueue: _openQueueBottomSheet,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ListenableBuilder(
+              listenable: widget.audioController,
+              builder: (context, _) => AnimatedMiniPlayerSlot(
+                visible:
+                    _selectedIndex != 0 && widget.audioController.hasTrack,
+                child: MiniPlayerBar(
+                  controller: widget.audioController,
+                  onTapOpenNowPlaying: () =>
+                      setState(() => _selectedIndex = 0),
+                  onOpenQueue: _openQueueBottomSheet,
+                ),
               ),
             ),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -418,20 +452,41 @@ class _AppShellState extends State<AppShell> {
     return IndexedStack(
       index: _selectedIndex,
       children: [
-        NowPlayingScreen(
-          libraryStore: widget.libraryStore,
-          audioController: widget.audioController,
-          onOpenQueue: _openQueueBottomSheet,
-          onAddFiles: _handleImportFiles,
+        RepaintBoundary(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              widget.audioController,
+              widget.libraryStore.favoritesVersionListenable,
+            ]),
+            builder: (context, _) => NowPlayingScreen(
+              libraryStore: widget.libraryStore,
+              audioController: widget.audioController,
+              onOpenQueue: _openQueueBottomSheet,
+              onAddFiles: _handleImportFiles,
+            ),
+          ),
         ),
-        LibraryScreen(
-          libraryStore: widget.libraryStore,
-          audioController: widget.audioController,
-          onAddFiles: _handleImportFiles,
+        RepaintBoundary(
+          child: ListenableBuilder(
+            listenable: Listenable.merge([
+              widget.libraryStore,
+              widget.audioController,
+            ]),
+            builder: (context, _) => LibraryScreen(
+              libraryStore: widget.libraryStore,
+              audioController: widget.audioController,
+              onAddFiles: _handleImportFiles,
+            ),
+          ),
         ),
-        SettingsScreen(
-          libraryStore: widget.libraryStore,
-          onAddFiles: _handleImportFiles,
+        RepaintBoundary(
+          child: ListenableBuilder(
+            listenable: widget.libraryStore,
+            builder: (context, _) => SettingsScreen(
+              libraryStore: widget.libraryStore,
+              onAddFiles: _handleImportFiles,
+            ),
+          ),
         ),
       ],
     );
